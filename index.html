@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Oficina Incremental</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- La oficina ocupa toda la pantalla -->
+  <div class="viewport" id="stage">
+    <canvas id="world" width="320" height="208"></canvas>
+    <div class="dialog hidden" id="dialog">
+      <div class="dialog-portrait" id="dialog-portrait"></div>
+      <div class="dialog-body">
+        <div class="dialog-name" id="dialog-name"></div>
+        <div class="dialog-text" id="dialog-text"></div>
+        <div class="dialog-choices" id="dialog-choices"></div>
+      </div>
+      <div class="dialog-next hidden" id="dialog-next">▼</div>
+    </div>
+  </div>
+
+  <!-- HUD superior flotante -->
+  <header class="hud-top">
+    <div class="glass chip-company" title="Tu empresa">
+      <span class="cc-icon">🐾</span>
+      <div class="cc-body">
+        <div class="cc-name" id="company-name">Mi Empresa S.L.</div>
+        <div class="cc-place">📍 <span id="office-name">Garaje de casa</span></div>
+        <div class="cc-goal" id="goal" role="button" tabindex="0"><span id="goal-text">Próxima oficina</span><div class="thin-bar"><i id="goal-fill"></i></div></div>
+        <div class="cc-load hidden" id="load"><span class="ld-pips"><i></i><i></i><i></i><i></i><i></i></span><span class="ld-txt"></span></div>
+      </div>
+    </div>
+
+    <div class="stat money" id="money-box">
+      <span class="stat-value" id="money">0 €</span>
+      <span class="money-ps">+<b id="money-ps">0 €/s</b></span>
+      <div class="split hidden" id="split" title="Cuánto facturas tú (tu mesa y tus tareas) frente a lo que facturan tus gatos">
+        <div class="sp-bar"><i class="sp-you"></i></div>
+        <div class="sp-txt"><span class="sp-t-you"></span><span class="sp-t-cats"></span></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="glass chip-level" title="Nivel y experiencia">
+        <span class="lv-num">Nv <b id="level">1</b></span>
+        <div class="lv-bar"><div class="xpfill" id="xp-fill"></div><span id="xp-text">0 / 25 XP</span></div>
+        <span class="hidden" id="sp">0</span>
+      </div>
+      <button class="glass icon-btn" id="skills-btn" title="Habilidades de tu gato (H)">🐾<span class="badge hidden" id="badge-skills"></span></button>
+      <button class="glass icon-btn" id="team-btn" title="Mejoras de tu equipo (J)">😺<span class="badge hidden" id="badge-team"></span></button>
+      <button class="glass icon-btn" id="mute-top" title="Sonido (M)">🔊</button>
+      <button class="glass icon-btn" id="menu-btn" title="Ajustes y pausa (Esc)">⏸️</button>
+    </div>
+  </header>
+
+  <!-- Racha en el centro -->
+  <div class="center-fx">
+    <div class="combo hidden" id="combo"><span class="cb-label">RACHA</span><span class="cb-mult">x1</span><div class="cb-bar"><i></i></div></div>
+    <div class="fever hidden" id="fever"><div class="fv-bar"><i></i></div><span class="fv-label">FIEBRE</span></div>
+  </div>
+  <div class="edge-glow" aria-hidden="true"></div>
+
+  <!-- Aviso de lo que puedes hacer -->
+  <div class="prompt glass" id="prompt"></div>
+
+  <!-- Seguimiento de misiones (abajo a la izquierda) -->
+  <aside class="tracker glass" id="tracker">
+    <button class="tr-head" id="tracker-toggle" title="Mostrar u ocultar la misión"><span class="tr-icon">📜</span><span class="tr-title">Misión</span><span class="tr-caret">▾</span></button>
+    <div class="tr-body">
+      <div class="quest" id="quest"></div>
+    </div>
+  </aside>
+
+  <!-- Panel derecho retráctil -->
+  <aside class="side glass" id="side">
+    <button class="side-toggle glass" id="side-toggle" title="Abrir o cerrar el panel"><span>›</span><i class="dot hidden" id="side-dot"></i></button>
+    <nav class="tabs" id="tabs">
+      <button data-tab="staff" class="active" style="--c:#2ec866" data-tip="Gatos">🐱<span class="badge hidden" id="badge-staff"></span></button>
+      <button data-tab="office" style="--c:#3d7bff" data-tip="Ampliar">🧱</button>
+      <button data-tab="decor" style="--c:#8b5cf6" data-tip="Mobiliario">🛋️</button>
+      <button data-tab="achievements" style="--c:#ffd23f" data-tip="Logros">🏆</button>
+      <button data-tab="stats" style="--c:#ff8a1f" data-tip="Datos">📊</button>
+      <button data-tab="settings" style="--c:#8b9bb4" data-tip="Ajustes">⚙️</button>
+    </nav>
+
+    <div class="unlock-next hidden" id="unlock-next"><span class="un-text"></span><div class="un-bar"><i></i></div></div>
+
+    <div class="tab-scroll" id="tab-scroll">
+      <div class="tab-panel" id="tab-locked">
+        <div class="locked-hero">
+          <div class="lh-icon">🏚️</div>
+          <h3>Tu empresa eres tú… de momento</h3>
+          <p>Siéntate en tu <b>mesa dorada</b>: su barra se llena y factura sola mientras estés allí. Recoge los <b>papeles</b> del suelo antes de que se amontonen.</p>
+          <p class="tl-next">Lo siguiente que desbloquearás:</p>
+          <p class="tl-goal"></p>
+        </div>
+      </div>
+
+      <div class="tab-panel active" id="tab-staff">
+        <div class="panel-head">
+          <span class="ph-title">🐱 Gatos <small class="desks" id="capacity">1 / 3 mesas</small></span>
+        </div>
+        <p class="hint-line">Todos hacen el mismo trabajo y mejoran a la vez: en su árbol (tecla <b>J</b>) y al ampliar</p>
+        <div class="auto-bar hidden" id="auto-bar"></div>
+        <div class="list" id="worker-list"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-office">
+        <div class="panel-head"><span class="ph-title">🧱 Ampliar la oficina</span></div>
+        <div class="list" id="office-list"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-decor">
+        <div class="panel-head"><span class="ph-title">🛋️ Mobiliario</span></div>
+        <p class="muted">Cada mueble aparece en la oficina y te da una ventaja.</p>
+        <div class="upgrade-grid" id="decor-list"></div>
+      </div>
+
+
+      <div class="tab-panel" id="tab-achievements">
+        <p class="muted" id="ach-summary"></p>
+        <div class="ach-grid" id="ach-list"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-stats">
+        <div class="stats-table" id="stats-table"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-settings">
+        <div class="settings">
+          <label class="field">Nombre de la empresa
+            <input type="text" id="name-input" maxlength="32">
+          </label>
+          <div class="row">
+            <button class="btn" id="save-btn">💾 Guardar</button>
+            <button class="btn" id="export-btn">📤 Exportar</button>
+            <button class="btn" id="import-btn">📥 Importar</button>
+            <button class="btn" id="mute-btn">🔊 Sonido: sí</button>
+            <button class="btn danger" id="reset-btn">🗑️ Borrar partida</button>
+          </div>
+          <textarea id="save-text" rows="4" placeholder="Aquí aparecerá el código de exportación, o pega uno para importarlo."></textarea>
+          <p class="muted">Se guarda sola cada 10 segundos. Al salir, el juego se queda en pausa.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Desplegable del árbol de habilidades -->
+  <div class="drawer-backdrop hidden" id="skills-drawer">
+    <div class="drawer card tdrawer">
+      <div class="win-bar tbar">
+        <div class="tree-tabs">
+          <button data-tree="you" class="active">🐾 Tu gato</button>
+          <button data-tree="team">😺 Tu equipo</button>
+          <button data-tree="bots" class="hidden">🤖 Máquinas</button>
+        </div>
+        <span class="win-info tpoints" id="drawer-sp"></span>
+        <div class="tlevel" id="tree-level"></div>
+        <button class="drawer-close" id="skills-close" title="Cerrar (Esc)">✖</button>
+      </div>
+      <div class="drawer-gain" id="drawer-gain"></div>
+      <div class="skills-layout">
+        <div class="skill-tree-wrap">
+          <div class="skill-tree" id="skill-tree">
+            <svg id="skill-lines"></svg>
+          </div>
+          <div class="tree-foot">
+            <div class="tree-path" id="tree-path"></div>
+            <div class="tree-mastery" id="tree-mastery"></div>
+          </div>
+        </div>
+        <aside class="skill-detail" id="skill-detail"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pantalla de título / menú de pausa -->
+  <div class="menu" id="menu">
+    <div class="menu-inner">
+      <div class="menu-logo">
+        <div class="ml-icons">🐱 ➜ 🐈 ➜ 😻</div>
+        <h1 class="ml-title">OFICINA<br><span>INCREMENTAL</span></h1>
+        <div class="ml-sub">Una empresa llena de gatitos</div>
+        <div class="ml-paused">⏸ Juego en pausa</div>
+      </div>
+
+      <div class="menu-box">
+        <!-- Principal -->
+        <div class="menu-page active" id="menu-main">
+          <div class="m-summary hidden" id="m-summary"></div>
+          <button class="mbtn green" id="m-continue"><span id="m-continue-label">▶️ Continuar</span></button>
+          <button class="mbtn pink" id="m-new">✨ Nueva partida</button>
+          <button class="mbtn blue" id="m-how">❓ Cómo jugar</button>
+          <button class="mbtn purple" id="m-options">⚙️ Opciones</button>
+          <button class="mbtn yellow only-ingame" id="m-save">💾 Guardar partida</button>
+          <p class="m-hint">Teclado: <b>Esc</b> abre este menú durante la partida</p>
+        </div>
+
+        <!-- Confirmar borrado -->
+        <div class="menu-page" id="menu-confirm">
+          <h2 class="m-title">⚠️ ¿Empezar de cero?</h2>
+          <p>Ya tienes una partida guardada. Si empiezas una nueva, <b>se borrará para siempre</b>: dinero, gatos, habilidades, logros…</p>
+          <button class="mbtn red" id="m-confirm-yes">🗑️ Sí, borrar y empezar</button>
+          <button class="mbtn gray" data-back>↩️ Cancelar</button>
+        </div>
+
+        <!-- Nombre de la empresa -->
+        <div class="menu-page" id="menu-name">
+          <h2 class="m-title">🐾 Tu nueva empresa</h2>
+          <p>Te acaban de despedir de MegaCorp. Con un portátil viejo, mucha ilusión y un gatito, montas tu propia empresa en el garaje.</p>
+          <label class="m-label">¿Cómo se va a llamar?
+            <input type="text" id="m-name-input" maxlength="32" autocomplete="off">
+          </label>
+          <button class="mbtn green" id="m-start">🚀 ¡Empezar!</button>
+          <button class="mbtn gray" data-back>↩️ Volver</button>
+        </div>
+
+        <!-- Cómo jugar -->
+        <div class="menu-page" id="menu-how">
+          <h2 class="m-title">❓ Cómo jugar</h2>
+          <ul class="m-list">
+            <li>🪑 <b>Siéntate en tu mesa dorada</b>: la barra se llena y factura sola mientras estés allí. Una tecla (o un toque) da un <b>acelerón</b> cuando se recarga.</li>
+            <li>🧹 <b>Recoge papeles</b>, <b>arregla la impresora</b> y ayuda a los gatos con <b>«?»</b>. Si se acumula, todo va más lento.</li>
+            <li>🐱 <b>Contrata gatos</b>: trabajan solos y te dan dinero cada segundo. Todos rinden igual, pero cada uno tiene su propio aspecto.</li>
+            <li>🧱 <b>Amplía la oficina</b>: pulsa 🧱 cuando tengas el dinero. Más mesas y gatos que producen mucho más.</li>
+            <li>😴 Más adelante tus gatos <b>se cansan</b> y van a descansar. Dales pescado 🐟 y vuelven al trabajo.</li>
+            <li>🤖 Compra <b>máquinas</b> (tecla <b>K</b>): hacen tus tareas y acortan los descansos.</li>
+            <li>👑 La meta: completar la oficina y <b>comprar MegaCorp</b>.</li>
+            <li>⭐ Al subir de nivel ganas puntos para mejorar a <b>tu gato</b> (tecla <b>H</b>). Con dinero mejoras a <b>todos tus gatos</b> a la vez (tecla <b>J</b>). Casi todo tiene varios niveles, y 👍 marca la mejor compra.</li>
+          </ul>
+          <div class="m-keys">
+            <span><b>WASD / flechas</b> moverte</span><span><b>Clic</b> ir a un sitio</span>
+            <span><b>E</b> usar / levantarte</span><span><b>Cualquier tecla</b> acelerón</span>
+            <span><b>H</b> tu gato · <b>J</b> equipo · <b>K</b> máquinas</span>
+            <span><b>Esc</b> menú</span>
+          </div>
+          <button class="mbtn gray" data-back>↩️ Volver</button>
+        </div>
+
+        <!-- Opciones -->
+        <div class="menu-page" id="menu-options">
+          <h2 class="m-title">⚙️ Opciones</h2>
+          <button class="mbtn blue" id="m-sound">🔊 Sonido: sí</button>
+          <button class="mbtn purple" id="m-full">⛶ Pantalla completa</button>
+          <p class="m-hint">El nombre de la empresa, exportar o importar la partida están en la pestaña <b>Ajustes</b> del panel.</p>
+          <button class="mbtn gray" data-back>↩️ Volver</button>
+        </div>
+      </div>
+      <div class="menu-parade" id="menu-parade"></div>
+      <div class="menu-foot">Oficina Incremental · v3.0 · edición gatuna</div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+  <div id="floaters"></div>
+  <div id="flash" class="flash"></div>
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <div id="modal-body"></div>
+      <button class="btn primary" id="modal-close">Aceptar</button>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/caticons.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/zones.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/juice.js"></script>
+  <script src="js/extras.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/feel.js"></script>
+  <script src="js/menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+/* ============================================================
+   DATOS DEL JUEGO: gatos, zonas de la oficina, mejoras, habilidades y logros
+   ============================================================ */
+
+// ---------- Gatos ----------
+// Todos los gatos hacen el mismo trabajo y mejoran a la vez (árboles y ampliaciones).
+// Lo único que cambia de uno a otro es su aspecto, que sale al azar (catLook, en sprites.js).
+// base: € por segundo de cada gato · cost: lo que cuesta el primero · growth: cuánto se encarece el siguiente
+const WORKERS = [
+  { id: 'gato', color: '#4cc268', name: 'Gato', emoji: '🐱', base: 0.5, cost: 15, growth: 2.5, minOffice: 0, desc: 'Trabaja solo y factura cada segundo.' },
+];
+
+// ---------- Zonas de la oficina ----------
+// Toda la partida pasa en la misma sala. S.office es la última zona abierta; cada ampliación abre la siguiente.
+// cap: gatos que caben en total · boost: cuántas veces más produce cada gato al abrirla · adds: lo que trae de nuevo
+const OFFICES = [
+  { name: 'Garaje',            emoji: '🏚️', cap: 3,  boost: 1,  cost: 0,     desc: 'Aquí empieza todo.', adds: '' },
+  { name: 'Sala de trabajo',   emoji: '🖥️', cap: 6,  boost: 8,  cost: 3e3,  desc: 'Más mesas para más gatos.',
+    adds: 'Llegan las <b>máquinas</b>: hacen tareas por ti' },
+  { name: 'Zona de descanso',  emoji: '🛋️', cap: 9,  boost: 10, cost: 5e4, desc: 'Pufs para echar una cabezada.',
+    adds: 'Tus gatos ahora <b>se cansan y descansan</b>. Dales un pescado 🐟 y vuelven al trabajo' },
+  { name: 'Cocina',            emoji: '🍳', cap: 12, boost: 5,  cost: 3e6,   desc: 'Cuencos llenos todo el día.',
+    adds: 'Máquinas nuevas: <b>supervisor</b> y <b>carrito de café</b>' },
+  { name: 'Comedor',           emoji: '🍣', cap: 16, boost: 3,  cost: 2e8,   desc: 'Una mesa larga para toda la manada.',
+    adds: 'Máquinas nuevas: <b>robot camarero</b> y <b>cinta de sushi</b>' },
+  { name: 'Sala de siestas',   emoji: '🛏️', cap: 20, boost: 3,  cost: 1e10,  desc: 'Camas blanditas y poca luz.',
+    adds: 'Máquinas nuevas: <b>camas calientes</b> y <b>dron triturador</b>' },
+  { name: 'Taller de robots',  emoji: '🔧', cap: 24, boost: 3,  cost: 5e11,  desc: 'Donde nacen tus máquinas.',
+    adds: 'Máquina nueva: <b>robot masajista</b>' },
+  { name: 'Jardín interior',   emoji: '🌳', cap: 30, boost: 2,  cost: 1.2e13,  desc: 'Un rascador gigante. La oficina está completa.',
+    adds: 'Las mejores versiones de tus máquinas' },
+];
+
+// La meta del juego, con la oficina completa: comprar la empresa que te despidió
+const MEGACORP_PRICE = 1.5e14;
+
+// ---------- Mejoras ----------
+// Las mejoras de los gatos están en el árbol de tu equipo y mejoran a todos a la vez
+const UPGRADES = [];
+
+
+// ---------- Máquinas ----------
+// Tercer árbol. Cuatro ramas en orden, que se descubren al abrir zonas (min).
+// key: tarea que hacen por ti y que se puede apagar en el panel de gatos
+// work: cuánto más aguantan los gatos sin cansarse · rest: cuánto duran los descansos · staff: cuánto más producen
+// (todos estos efectos son por nivel) · max: niveles · grow: cuánto se encarece cada nivel
+// paper: valor de los papeles que recogen las máquinas · desk: velocidad del robot de tu mesa
+const BOT_BRANCHES = ['🧹 Limpieza', '🧑‍💼 Gestión', '☕ Energía', '🍣 Descansos'];
+const BOTS = [
+  { id: 'a_papers', branch: 0, key: 'papers', label: 'Recoger papeles', name: 'Gato aspiradora', icon: '🧹', cost: 2500, min: 1, short: 'Recoge los papeles',
+    desc: 'Recoge sola los papeles del suelo.', relief: 'Ya no tienes que recoger papeles' },
+  { id: 'm_vac2', branch: 0, name: 'Depósito grande', icon: '🧺', cost: 3e3, max: 5, grow: 5, min: 1, paper: 1.2, short: 'Papeles +20%',
+    desc: 'Los papeles que recoge la aspiradora valen un <b>20% más</b>.' },
+  { id: 'a_print', branch: 0, key: 'print', label: 'Arreglar impresora', name: 'Zarpa mecánica', icon: '🦾', cost: 6e4, min: 2, short: 'Arregla la impresora',
+    desc: 'Arregla sola la impresora cuando se atasca.', relief: 'La impresora se arregla sola' },
+  { id: 'a_drone', branch: 0, name: 'Dron triturador', icon: '🛸', cost: 1.5e10, max: 5, grow: 4, min: 5, paper: 1.2, short: 'Papeles +20%',
+    desc: 'Lleva los papeles a la trituradora: valen un <b>20% más</b>.' },
+  { id: 'm_drone2', branch: 0, name: 'Turbohélices', icon: '🌀', cost: 8e11, max: 5, grow: 3, min: 6, paper: 1.2, short: 'Papeles +20%',
+    desc: 'El dron vuela más rápido: los papeles valen un <b>20% más</b>.' },
+
+  { id: 'a_hire', branch: 1, key: 'hire', label: 'Contratar', name: 'Jefa de personal', icon: '🧑‍💼', cost: 3e5, min: 2, short: 'Contrata por ti',
+    desc: 'Contrata gatos sola cuando hay mesas libres.', relief: 'Las mesas se llenan solas' },
+  { id: 'a_type', branch: 1, key: 'type', label: 'Tu mesa', name: 'Robot oficinista', icon: '⌨️', cost: 6e6, min: 3, short: 'Trabaja en tu mesa',
+    desc: 'Trabaja en tu mesa aunque no estés, un <b>50% más rápido</b>.', relief: 'Tu mesa ya trabaja sin ti' },
+  { id: 'm_type2', branch: 1, name: 'Teclado turbo', icon: '🎹', cost: 2e7, max: 5, grow: 5, min: 3, desk: 1.1, short: 'Tu mesa +10%',
+    desc: 'Tu mesa va un <b>10% más rápida</b>.' },
+  { id: 'a_upg', branch: 1, key: 'upg', label: 'Comprar mejoras', name: 'Gestor de compras', icon: '🛒', cost: 1e9, min: 4, short: 'Compra mejoras por ti',
+    desc: 'Compra solo las mejoras baratas del árbol de tu equipo.', relief: 'Las mejoras se compran solas' },
+  { id: 'm_hire2', branch: 1, name: 'Bolsa de empleo', icon: '📋', cost: 1.5e10, max: 5, grow: 4, min: 5, hire: 0.8, short: 'Contratar −20%',
+    desc: 'Contratar gatos cuesta un <b>20% menos</b>.' },
+
+  { id: 'a_help', branch: 2, key: 'help', label: 'Resolver dudas', name: 'Gato supervisor', icon: '👓', cost: 1.5e6, min: 3, short: 'Resuelve los «?»',
+    desc: 'Ayuda a los gatos con <b>«?»</b> y te trae café.', relief: 'Las dudas se resuelven solas' },
+  { id: 'a_cart', branch: 2, name: 'Carrito de café', icon: '☕', cost: 4e6, max: 5, grow: 5, min: 3, work: 1.1, short: 'Aguantan +10%',
+    desc: 'Lleva café a las mesas: tus gatos aguantan un <b>10% más</b> sin cansarse.' },
+  { id: 'm_cart2', branch: 2, name: 'Café doble', icon: '🫘', cost: 3e8, max: 5, grow: 5, min: 4, work: 1.1, short: 'Aguantan +10%',
+    desc: 'Tus gatos aguantan un <b>10% más</b> sin cansarse.' },
+  { id: 'a_massage', branch: 2, name: 'Robot masajista', icon: '💆', cost: 4e11, max: 5, grow: 3, min: 6, staff: 1.1, short: 'Gatos +10%',
+    desc: 'Da masajes en la mesa: tus gatos producen un <b>10% más</b>.' },
+  { id: 'm_massage2', branch: 2, name: 'Aceite de hierba gatera', icon: '🌿', cost: 5e12, max: 5, grow: 2, min: 7, staff: 1.1, short: 'Gatos +10%',
+    desc: 'Masajes aún mejores: tus gatos producen un <b>10% más</b>.' },
+
+  { id: 'a_waiter', branch: 3, name: 'Robot camarero', icon: '🍽️', cost: 1e8, max: 5, grow: 4, min: 4, rest: 0.93, short: 'Descansos −7%',
+    desc: 'Lleva pescado a los gatos con hambre. Los descansos duran un <b>7% menos</b>.' },
+  { id: 'a_sushi', branch: 3, name: 'Cinta de sushi', icon: '🍣', cost: 8e8, max: 5, grow: 4, min: 4, rest: 0.93, short: 'Descansos −7%',
+    desc: 'Comen sin hacer cola: los descansos duran un <b>7% menos</b>.' },
+  { id: 'm_waiter2', branch: 3, name: 'Patines', icon: '🛼', cost: 5e9, max: 5, grow: 4, min: 5, rest: 0.93, short: 'Descansos −7%',
+    desc: 'El camarero corre más: los descansos duran un <b>7% menos</b>.' },
+  { id: 'a_beds', branch: 3, name: 'Camas calientes', icon: '🔥', cost: 3e10, max: 5, grow: 4, min: 5, rest: 0.9, short: 'Descansos −10%',
+    desc: 'Se duermen al momento: los descansos duran un <b>10% menos</b>.' },
+  { id: 'm_beds2', branch: 3, name: 'Mantas de lana', icon: '🧶', cost: 1e12, max: 5, grow: 3, min: 6, staff: 1.1, short: 'Gatos +10%',
+    desc: 'Se despiertan como nuevos: tus gatos producen un <b>10% más</b>.' },
+];
+// tareas que se hacen solas (tienen interruptor en el panel)
+const AUTOMATIONS = BOTS.filter(b => b.key);
+// ---------- Árbol de tu equipo (se compra con dinero) ----------
+// Cuatro ramas. Cada mejora tiene niveles y necesita al menos un nivel de la anterior.
+// value: lo que aporta CADA nivel (los niveles se multiplican entre sí)
+const TEAM_BRANCHES = ['😻 Cuidados', '🎓 Formación', '📣 Clientes', '🛋️ Oficina'];
+const pct = v => Math.round((v - 1) * 100) + '% más';
+const valueDesc = v => `Todo el dinero que ganas vale un <b>${pct(v)}</b>.`;
+const globalDesc = v => `Tú y tus gatos producís un <b>${pct(v)}</b>.`;
+const staffDesc = v => `Tus gatos producen un <b>${pct(v)}</b>.`;
+const LEVELS = 5, GROW = 4;   // niveles de cada mejora y cuánto se encarece en cada uno
+const TEAM = [
+  // Cuidados: todos tus gatos producen más
+  { id: 't_cascabel', branch: 0, name: 'Cascabel de bienvenida', icon: '🔔', cost: 60, type: 'staff', value: 1.18 },
+  { id: 't_rascador', branch: 0, name: 'Rascador profesional', icon: '🪵', cost: 1500, type: 'staff', value: 1.18 },
+  { id: 't_cojin', branch: 0, name: 'Cojín térmico', icon: '🛏️', cost: 6e5, type: 'staff', value: 1.18 },
+  { id: 't_atun', branch: 0, name: 'Latas de atún premium', icon: '🐟', cost: 1.5e8, type: 'staff', value: 1.18 },
+  { id: 't_leyenda', branch: 0, name: 'Leyendas felinas', icon: '🌟', cost: 2e10, type: 'staff', value: 1.18 },
+  // Formación: tus gatos rinden más
+  { id: 't_entrevistas', branch: 1, name: 'Entrevistas eficaces', icon: '🤝', cost: 200, type: 'hire', value: 0.93, desc: 'Contratar gatos cuesta un <b>7% menos</b>.' },
+  { id: 't_formacion', branch: 1, name: 'Formación continua', icon: '📚', cost: 5e3, type: 'staff', value: 1.15 },
+  { id: 't_becas', branch: 1, name: 'Programa de becas', icon: '🎓', cost: 2e6, type: 'staff', value: 1.15 },
+  { id: 't_teambuild', branch: 1, name: 'Team building', icon: '🧗', cost: 6e8, type: 'teamsize', value: 0.005, desc: 'Tus gatos producen un <b>+0,5%</b> por cada gato que tengas.' },
+  { id: 't_cultura', branch: 1, name: 'Cultura de empresa', icon: '💜', cost: 8e10, type: 'staff', value: 1.15 },
+  // Clientes: lo que facturas vale más
+  { id: 'v_tarjetas', branch: 2, name: 'Tarjetas de visita', icon: '📇', cost: 500, type: 'value', value: 1.1 },
+  { id: 'v_web', branch: 2, name: 'Página web', icon: '🌐', cost: 1.5e4, type: 'value', value: 1.1 },
+  { id: 'v_redes', branch: 2, name: 'Campaña en redes', icon: '📱', cost: 1e7, type: 'value', value: 1.1 },
+  { id: 'v_tv', branch: 2, name: 'Anuncio en televisión', icon: '📺', cost: 1.5e9, type: 'value', value: 1.1 },
+  { id: 't_monopolio', branch: 2, name: 'Monopolio', icon: '👑', cost: 1.5e11, type: 'value', value: 1.1 },
+  // Oficina: producís más, tú y ellos
+  { id: 'g_wifi', branch: 3, name: 'Wifi decente', icon: '📶', cost: 1500, type: 'global', value: 1.12 },
+  { id: 'g_plantas', branch: 3, name: 'Hierba gatera', icon: '🪴', cost: 4e4, type: 'global', value: 1.12 },
+  { id: 't_fengshui', branch: 3, name: 'Feng shui', icon: '☯️', cost: 3e7, type: 'global', value: 1.12 },
+  { id: 'g_futbolin', branch: 3, name: 'Torre rascadora', icon: '🗼', cost: 4e9, type: 'global', value: 1.12 },
+  { id: 'g_comedor', branch: 3, name: 'Menú gourmet', icon: '🍱', cost: 3e11, type: 'global', value: 1.12 },
+];
+// coloca cada rama en su columna, en orden, y las junta en UPGRADES
+function layTree(list, names, tab) {
+  const last = {}, row = {};
+  for (const u of list) {
+    const k = u.branch, prev = last[k];
+    row[k] = (row[k] || 0) + 1;
+    last[k] = u;
+    const min = u.min || 0;
+    Object.assign(u, {
+      tree: true, tab, min, max: u.max || (tab === 'team' ? LEVELS : 1), grow: u.grow || GROW, x: k * 1.8 + 0.5, y: row[k], after: prev ? prev.id : null, branch: names[k],
+      desc: u.desc || (u.type === 'value' ? valueDesc(u.value) : u.type === 'staff' ? staffDesc(u.value) : globalDesc(u.value)),
+      req: s => s.office >= min,
+      reqText: min ? 'abre ' + OFFICES[min].name : '',
+    });
+    if (tab === 'bots') u.type = u.key ? 'auto' : 'bot';
+    UPGRADES.push(u);
+  }
+}
+const upgLevels = (s, list = UPGRADES) => list.reduce((n, u) => n + (+s.upgrades[u.id] || 0), 0);
+layTree(TEAM, TEAM_BRANCHES, 'team');
+layTree(BOTS, BOT_BRANCHES, 'bots');
+
+// ---------- Árbol de habilidades ----------
+// x, y: posición en la rejilla del árbol · req: habilidades previas (basta nivel 1)
+const SKILLS = [
+  { id: 'root', name: 'Gato emprendedor',  icon: '🚀', x: 4, y: 0, max: 1, cost: 1, req: [],
+    desc: 'Tu mesa gana <b>x2</b>.' },
+  // Rama: zarpas (tu mesa)
+  { id: 'a1', name: 'Mecanografía',        icon: '⌨️', x: 1,   y: 1.3, max: 5, cost: 1, req: ['root'], branch: '🐾 Zarpas',
+    desc: 'Tu mesa gana más en cada ciclo. El primer nivel lo <b>dobla</b>.' },
+  { id: 'a2', name: 'Cojín ergonómico',    icon: '🪑', x: 0.5, y: 2.3, max: 1, cost: 2, req: ['a1'], branch: '🐾 Zarpas',
+    desc: 'Tu mesa gana <b>x2</b> y va un <b>30% más rápida</b>.' },
+  { id: 'a6', name: 'Acelerón felino',     icon: '⚡', x: 1.5, y: 2.3, max: 3, cost: 2, req: ['a1'], branch: '🐾 Zarpas',
+    desc: 'El acelerón dura <b>1 s más</b> y se recarga <b>1,5 s antes</b>.' },
+  { id: 'a3', name: 'Delegar con cabeza',  icon: '🧭', x: 0.5, y: 3.3, max: 3, cost: 3, req: ['a2'], branch: '🐾 Zarpas',
+    desc: 'Tu mesa gana además un <b>2,5%</b> de lo que producen tus gatos.' },
+  { id: 'a4', name: 'Estado de flow',      icon: '🌊', x: 1.5, y: 3.3, max: 3, cost: 3, req: ['a6'], branch: '🐾 Zarpas',
+    desc: '<b>+4%</b> de probabilidad de ciclo crítico (gana x5).' },
+  { id: 'a5', name: 'Adicto al trabajo',   icon: '🔥', x: 1,   y: 4.3, max: 1, cost: 8, req: ['a3', 'a4'], branch: '🐾 Zarpas',
+    desc: 'Tu mesa gana <b>x2</b>, va un <b>50% más rápida</b> y los críticos ganan <b>x8</b>.' },
+  // Rama: patas (agilidad)
+  { id: 'e1', name: 'Patas ligeras',       icon: '🐾', x: 4,   y: 1.3, max: 5, cost: 1, req: ['root'], branch: '🏃 Patas',
+    desc: 'Caminas un <b>15% más rápido</b>.' },
+  { id: 'e2', name: 'Ronroneo contagioso', icon: '😽', x: 3.5, y: 2.3, max: 1, cost: 2, req: ['e1'], branch: '🏃 Patas',
+    desc: 'Ayudas y das de comer a los gatos <b>solo con pasar a su lado</b>.' },
+  { id: 'e6', name: 'Zarpa imán',          icon: '🧲', x: 4.5, y: 2.3, max: 2, cost: 2, req: ['e1'], branch: '🏃 Patas',
+    desc: 'Recoges los papeles <b>desde más lejos</b>.' },
+  { id: 'e3', name: 'Cafeína felina',      icon: '☕', x: 3.5, y: 3.3, max: 2, cost: 3, req: ['e2'], branch: '🏃 Patas',
+    desc: 'El café dura un <b>50% más</b>.' },
+  { id: 'e4', name: 'Siete vidas',         icon: '🍀', x: 4.5, y: 3.3, max: 2, cost: 3, req: ['e6'], branch: '🏃 Patas',
+    desc: 'Tu racha dura un <b>50% más</b>.' },
+  { id: 'e5', name: 'Gato ninja',          icon: '🥷', x: 4,   y: 4.3, max: 1, cost: 8, req: ['e3', 'e4'], branch: '🏃 Patas',
+    desc: 'Caminas <b>el doble de rápido</b> y la fiebre llega un <b>25% antes</b>.' },
+  // Rama: mente (experiencia y fiebre)
+  { id: 'd1', name: 'Aprendizaje rápido',  icon: '🧠', x: 7,   y: 1.3, max: 5, cost: 1, req: ['root'], branch: '🧠 Mente',
+    desc: 'Ganas un <b>20% más</b> de experiencia.' },
+  { id: 'd2', name: 'Concentración',       icon: '🧘', x: 6.5, y: 2.3, max: 3, cost: 2, req: ['d1'], branch: '🧠 Mente',
+    desc: 'La fiebre llega un <b>50% antes</b>.' },
+  { id: 'd6', name: 'Manitas',             icon: '🛠️', x: 7.5, y: 2.3, max: 3, cost: 2, req: ['d1'], branch: '🧠 Mente',
+    desc: 'Las tareas que haces tú pagan un <b>30% más</b>.' },
+  { id: 'd3', name: 'Siesta productiva',   icon: '😴', x: 6.5, y: 3.3, max: 2, cost: 3, req: ['d2'], branch: '🧠 Mente',
+    desc: 'La fiebre dura <b>3 s más</b>.' },
+  { id: 'd4', name: 'Piloto automático',   icon: '⚙️', x: 7.5, y: 3.3, max: 5, cost: 3, req: ['d6'], branch: '🧠 Mente',
+    desc: 'Tu mesa va un <b>10% más rápida</b>.' },
+  { id: 'd5', name: 'Sabiduría',           icon: '🦉', x: 7,   y: 4.3, max: 1, cost: 8, req: ['d3', 'd4'], branch: '🧠 Mente',
+    desc: 'Ganas <b>x2</b> de experiencia y un punto extra cada 5 niveles.' },
+  { id: 'final', name: 'CEO legendario',   icon: '🏆', x: 4, y: 5.3, max: 1, cost: 15, req: ['a5', 'e5', 'd5'],
+    desc: 'Tú y tus gatos producís <b>x3</b>.' },
+];
+// coste de las habilidades que ya no existen (se devuelven los puntos al cargar partidas antiguas)
+const OLD_SKILL_COST = { b1: 1, b2: 2, b3: 3, b4: 4, b5: 8, c1: 1, c2: 2, c3: 3, c4: 3, c5: 8 };
+
+// ---------- Logros ----------
+const ACHIEVEMENTS = [
+  { id: 'click1',   icon: '👆', name: 'Manos a la obra',      desc: 'Completa tu primer ciclo.',      check: s => s.stats.cycles >= 1 },
+  { id: 'click100', icon: '✋', name: 'Currante',             desc: 'Completa 50 ciclos en tu mesa.', check: s => s.stats.cycles >= 50 },
+  { id: 'click1k',  icon: '🦾', name: 'Tendinitis',           desc: 'Completa 300 ciclos.',           check: s => s.stats.cycles >= 300 },
+  { id: 'click5k',  icon: '🤖', name: 'Máquina felina',       desc: 'Completa 1.500 ciclos.',         check: s => s.stats.cycles >= 1500 },
+  { id: 'hire1',    icon: '🤝', name: 'Ya no estás solo',      desc: 'Contrata a tu primer gato.', check: s => totalWorkersOf(s) >= 1 },
+  { id: 'hire10',   icon: '👥', name: 'Camada',                desc: 'Contrata 5 gatos.',               check: s => totalWorkersOf(s) >= 5 },
+  { id: 'hire50',   icon: '🏟️', name: 'Colonia felina',        desc: 'Contrata 10 gatos.',              check: s => totalWorkersOf(s) >= 10 },
+  { id: 'hire200',  icon: '🏭', name: 'Gatoempresa',           desc: 'Contrata 20 gatos.',              check: s => totalWorkersOf(s) >= 20 },
+  { id: 'hire1k',   icon: '🌐', name: 'Multinacional felina',  desc: 'Contrata 30 gatos.',              check: s => totalWorkersOf(s) >= 30 },
+  { id: 'earn100',  icon: '🪙', name: 'Primeros ingresos',     desc: 'Factura 100 € en total.',        check: s => s.stats.lifetimeEarned >= 100 },
+  { id: 'earn10k',  icon: '💵', name: 'Negocio rentable',      desc: 'Factura 10.000 €.',              check: s => s.stats.lifetimeEarned >= 1e4 },
+  { id: 'earn1m',   icon: '💰', name: 'Millonario',            desc: 'Factura 1 millón de €.',         check: s => s.stats.lifetimeEarned >= 1e6 },
+  { id: 'earn1b',   icon: '🏦', name: 'Mil millones',          desc: 'Factura 1.000 millones de €.',   check: s => s.stats.lifetimeEarned >= 1e9 },
+  { id: 'earn1t',   icon: '🪐', name: 'Billonario',            desc: 'Factura 1 billón de €.',         check: s => s.stats.lifetimeEarned >= 1e12 },
+  { id: 'office1',  icon: '🧱', name: 'Tirando paredes',       desc: 'Amplía la oficina por primera vez.',   check: s => s.office >= 1 },
+  { id: 'office3',  icon: '🍳', name: 'Cocina propia',         desc: 'Abre la Cocina.', check: s => s.office >= 3 },
+  { id: 'office6',  icon: '🔧', name: 'Taller abierto',        desc: 'Abre el Taller de robots.',       check: s => s.office >= 6 },
+  { id: 'lvl5',     icon: '⭐', name: 'Aprendiz',              desc: 'Alcanza el nivel 5.',            check: s => s.level >= 5 },
+  { id: 'lvl15',    icon: '🌟', name: 'Profesional',           desc: 'Alcanza el nivel 15.',           check: s => s.level >= 15 },
+  { id: 'lvl30',    icon: '💫', name: 'Experto',               desc: 'Alcanza el nivel 30.',           check: s => s.level >= 30 },
+  { id: 'lvl60',    icon: '🌠', name: 'Gurú',                  desc: 'Alcanza el nivel 60.',           check: s => s.level >= 60 },
+  { id: 'skill1',   icon: '🌱', name: 'Primera habilidad',     desc: 'Aprende una habilidad.',         check: s => skillCountOf(s) >= 1 },
+  { id: 'skill15',  icon: '🌿', name: 'Crecimiento personal',  desc: 'Invierte 15 niveles de habilidad.', check: s => skillCountOf(s) >= 15 },
+  { id: 'skillall', icon: '🌳', name: 'Árbol completo',        desc: 'Aprende el CEO legendario.',     check: s => (s.skills.final || 0) >= 1 },
+  { id: 'upg10',    icon: '🛠️', name: 'Bien equipado',         desc: 'Compra 25 niveles de mejoras.',  check: s => upgLevels(s) >= 25 },
+  { id: 'upg30',    icon: '🧰', name: 'Lo último de lo último', desc: 'Compra 100 niveles de mejoras.', check: s => upgLevels(s) >= 100 },
+  { id: 'story',    icon: '🎬', name: 'Desde el garaje',       desc: 'Completa la historia.',          check: s => s.story && s.story.ended },
+  { id: 'paper50',  icon: '📄', name: 'Ordenado',              desc: 'Recoge 50 papeles del suelo.',   check: s => (s.stats.papers || 0) >= 50 },
+  { id: 'jam10',    icon: '🖨️', name: 'Domador de impresoras', desc: 'Desatasca la impresora 10 veces.', check: s => (s.stats.jams || 0) >= 10 },
+  { id: 'auto7',    icon: '🤖', name: 'Todo en marcha',        desc: 'Que las máquinas hagan todas tus tareas.', check: s => AUTOMATIONS.every(a => s.upgrades[a.id]) },
+  { id: 'botsall',  icon: '🦾', name: 'Fábrica felina',        desc: 'Compra todas las máquinas.', check: s => BOTS.every(a => s.upgrades[a.id]) },
+  { id: 'feed10',   icon: '🐟', name: 'Hora de comer',         desc: 'Da de comer a 10 gatos cansados.', check: s => (s.stats.fed || 0) >= 10 },
+  { id: 'help25',   icon: '🫶', name: 'Buen líder',            desc: 'Ayuda 25 veces a tus gatos.',    check: s => (s.stats.helps || 0) >= 25 },
+];
+
+// Ayudantes que usan los datos (definidos aquí porque las condiciones los necesitan)
+function totalWorkersOf(s) {
+  let n = 0;
+  const h = s.hired || s.workers;           // gatos contratados en esta partida
+  for (const k in h) n += h[k];
+  return n;
+}
+function skillCountOf(s) {
+  let n = 0;
+  for (const k in s.skills) n += s.skills[k];
+  return n;
+}
+
+
