@@ -141,13 +141,17 @@ const teamSum = t => TEAM.reduce((n, u) => u.type === t ? n + u.value * upgLvl(u
 // Desde la Zona de descanso, cada gato trabaja un rato, se cansa y va a descansar. Lo que producen es la media:
 // el tiempo que pasan trabajando. (En la oficina se les ve ir y volver con esos mismos tiempos.)
 const TIRED_FROM = 2, WORK_SECS = 50, REST_SECS = 30;
-const WALK_SECS = 12, COFFEE_EVERY = 30;   // ir y volver andando · antes de la Zona de descanso, cada cuánto van a por café
+const WALK_SECS = 12, COFFEE_EVERY = 18;   // ir y volver andando · antes de la Zona de descanso, cada cuánto van a por café
 const tiredOn = () => S.office >= TIRED_FROM;
 const workSecs = () => WORK_SECS * botMul('work') * teamMul('stamina');
 const restSecs = () => REST_SECS * botMul('rest') * teamMul('sleep');
 const walkSpeed = () => teamMul('walk');
 const walkSecs = () => WALK_SECS / walkSpeed();
 const workShare = () => { const w = tiredOn() ? workSecs() : COFFEE_EVERY; return w / (w + walkSecs() + (tiredOn() ? restSecs() : 0)); };
+
+// Ánimo: cuanto más aguantan y menos les cuesta descansar, mejor rinden. No tiene tope.
+const MOOD_POW = 0.6;
+const mood = () => tiredOn() ? Math.pow(workSecs() / restSecs() / (WORK_SECS / REST_SECS), MOOD_POW) * teamMul('mood') : 1;
 
 // ---------- Cómo trabajan los gatos ----------
 // Cada gato entrega un encargo cada orderSecs(). Lo que producen es la media de todo lo de abajo.
@@ -160,8 +164,8 @@ const sprintPart = () => teamSum('sprint');       // parte del turno que van con
 const focusPart = () => teamSum('focus');         // lo que rinden mientras esperan ayuda
 const tidyReach = () => teamSum('tidy') ? 5 + 3 * teamSum('tidy') : 0;
 const orderBonus = () => (1 + doubleChance()) * (1 + goldChance() * (GOLD_PAY - 1));
-// parte del tiempo que su mesa produce, contando a los compañeros que les cubren y el acelerón de la vuelta
-const deskShare = () => { const s = workShare(); return (s + (1 - s) * teamSum('cover')) * (1 + sprintPart()); };
+// parte del tiempo que su mesa produce, contando su ánimo y el acelerón de la vuelta
+const deskShare = () => { const s = workShare(); return s * mood() * (1 + sprintPart()); };
 
 // Ritmo de la oficina (1 = todo al día): los papeles sin recoger y la impresora atascada lo frenan
 function officeFlow() {
@@ -170,13 +174,13 @@ function officeFlow() {
   return (1 - PAPER_SLOW * papers) * (world.printer && world.printer.jam ? 1 - JAM_SLOW : 1);
 }
 
-// Empujón: si llevas más de 8 minutos en la misma zona, cada minuto extra suma un 10 % (hasta x2,5).
-// Un jugador con soltura nunca lo ve; a quien se atasca le evita esperas largas.
-const BOOST_FROM = 480, BOOST_MAX = 2.5;
+// Empujón: si llevas más de 8 minutos en la misma zona, cada minuto extra suma un 10 %. A partir de los 20 minutos
+// se dobla cada 4: así nadie se queda atrapado, aunque ignore un árbol entero. Un jugador con soltura nunca lo ve.
+const BOOST_FROM = 480, BOOST_HARD = 1200, BOOST_DOUBLE = 240;
 function zoneBoost() {
   if (S.story && S.story.ended) return 1;
-  const extra = (S.stats.playTime || 0) - (S.stats.zoneAt || 0) - BOOST_FROM;
-  return Math.min(BOOST_MAX, 1 + Math.max(0, extra) / 600);
+  const secs = (S.stats.playTime || 0) - (S.stats.zoneAt || 0);
+  return (1 + Math.max(0, secs - BOOST_FROM) / 600) * Math.pow(2, Math.max(0, secs - BOOST_HARD) / BOOST_DOUBLE);
 }
 
 function globalMult() {
@@ -264,10 +268,10 @@ const pushCooldown = () => PUSH_COOLDOWN - 1.5 * sk('a6');
 const taskBonus = () => 1 + 0.3 * sk('d6');   // solo las tareas que resuelves tú
 
 // lo que se gana al resolver cada tarea
-const paperPay = () => Math.max(4, totalPTps() * 1.5 + clickPT() * 3) * (hasDecor('radio') ? 2 : 1);
+const paperPay = () => Math.max(4, totalPTps() * 2.5 + clickPT() * 3) * (hasDecor('radio') ? 2 : 1);
 const paperAuto = () => botMul('paper');   // los que recogen las máquinas
-const helpPay = () => Math.max(15, totalPTps() * 2.5) * (hasDecor('sofa') ? 2 : 1);
-const jamPay = () => Math.max(20, totalPTps() * 3);
+const helpPay = () => Math.max(15, totalPTps() * 4) * (hasDecor('sofa') ? 2 : 1);
+const jamPay = () => Math.max(20, totalPTps() * 5);
 
 function valuePerPT() {
   let v = 1;
@@ -284,7 +288,7 @@ function xpMult() {
 }
 // experiencia por acción y lo que cuesta cada nivel (curva suave: crece poco a poco)
 const XP_PAPER = 5, XP_HELP = 8, XP_JAM = 8, XP_ARCADE = 50;
-const AUTO_PAY = 0.5;           // …y la mitad de dinero: lo bueno es que ya no frenan ni te quitan tiempo
+const AUTO_PAY = 0.3;           // …y mucho menos dinero: lo bueno es que ya no frenan ni te quitan tiempo
 const AUTO_XP = 0.5;            // las tareas automáticas dan la mitad de experiencia
 const XP_A = 22, XP_P = 1;      // cada nivel pide 22 de experiencia más que el anterior
 function xpNeeded(level) { return Math.round(XP_A * Math.pow(level, XP_P)); }

@@ -7,7 +7,7 @@
 // Lo único que cambia de uno a otro es su aspecto, que sale al azar (catLook, en sprites.js).
 // base: € por segundo de cada gato · cost: lo que cuesta el primero · growth: cuánto se encarece el siguiente
 const WORKERS = [
-  { id: 'gato', color: '#4cc268', name: 'Gato', emoji: '🐱', base: 0.5, cost: 15, growth: 2.5, minOffice: 0, desc: 'Trabaja solo y factura cada segundo.' },
+  { id: 'gato', color: '#4cc268', name: 'Gato', emoji: '🐱', base: 0.6, cost: 15, growth: 2.5, minOffice: 0, desc: 'Trabaja solo y factura cada segundo.' },
 ];
 
 // ---------- Zonas de la oficina ----------
@@ -15,24 +15,24 @@ const WORKERS = [
 // cap: gatos que caben en total · boost: cuántas veces más produce cada gato al abrirla · adds: lo que trae de nuevo
 const OFFICES = [
   { name: 'Garaje',            emoji: '🏚️', cap: 3,  boost: 1,  cost: 0,     desc: 'Aquí empieza todo.', adds: '' },
-  { name: 'Sala de trabajo',   emoji: '🖥️', cap: 6,  boost: 8,  cost: 3e3,  desc: 'Más mesas para más gatos.',
+  { name: 'Sala de trabajo',   emoji: '🖥️', cap: 6,  boost: 8,  cost: 2.2e3,  desc: 'Más mesas para más gatos.',
     adds: 'Llegan las <b>máquinas</b>: hacen tareas por ti' },
   { name: 'Zona de descanso',  emoji: '🛋️', cap: 9,  boost: 10, cost: 5e4, desc: 'Pufs para echar una cabezada.',
     adds: 'Tus gatos ahora <b>se cansan y descansan</b>. Dales un pescado 🐟 y vuelven al trabajo' },
-  { name: 'Cocina',            emoji: '🍳', cap: 12, boost: 5,  cost: 3e6,   desc: 'Cuencos llenos todo el día.',
+  { name: 'Cocina',            emoji: '🍳', cap: 12, boost: 5,  cost: 5e6,   desc: 'Cuencos llenos todo el día.',
     adds: 'Máquinas nuevas: <b>supervisor</b> y <b>carrito de café</b>' },
-  { name: 'Comedor',           emoji: '🍣', cap: 16, boost: 3,  cost: 3e8,   desc: 'Una mesa larga para toda la manada.',
+  { name: 'Comedor',           emoji: '🍣', cap: 16, boost: 3,  cost: 6e8,   desc: 'Una mesa larga para toda la manada.',
     adds: 'Máquinas nuevas: <b>robot camarero</b> y <b>cinta de sushi</b>' },
-  { name: 'Sala de siestas',   emoji: '🛏️', cap: 20, boost: 3,  cost: 1.2e10, desc: 'Camas blanditas y poca luz.',
+  { name: 'Sala de siestas',   emoji: '🛏️', cap: 20, boost: 3,  cost: 8e10, desc: 'Camas blanditas y poca luz.',
     adds: 'Máquinas nuevas: <b>camas calientes</b> y <b>dron triturador</b>' },
-  { name: 'Taller de robots',  emoji: '🔧', cap: 24, boost: 3,  cost: 1.5e12, desc: 'Donde nacen tus máquinas.',
+  { name: 'Taller de robots',  emoji: '🔧', cap: 24, boost: 3,  cost: 8e13, desc: 'Donde nacen tus máquinas.',
     adds: 'Máquina nueva: <b>robot masajista</b>' },
-  { name: 'Jardín interior',   emoji: '🌳', cap: 30, boost: 2,  cost: 4e13, desc: 'Un rascador gigante. La oficina está completa.',
+  { name: 'Jardín interior',   emoji: '🌳', cap: 30, boost: 2,  cost: 4e15, desc: 'Un rascador gigante. La oficina está completa.',
     adds: 'Las mejores versiones de tus máquinas' },
 ];
 
 // La meta del juego, con la oficina completa: comprar la empresa que te despidió
-const MEGACORP_PRICE = 6e14;
+const MEGACORP_PRICE = 5e16;
 
 // ---------- Mejoras ----------
 // Las mejoras de los gatos están en el árbol de tu equipo y mejoran a todos a la vez
@@ -51,44 +51,44 @@ const BOTS = [
     desc: 'Recoge sola los papeles del suelo.', relief: 'Ya no tienes que recoger papeles' },
   { id: 'm_vac2', branch: 0, name: 'Depósito grande', icon: '🧺', cost: 3e3, max: 5, grow: 5, min: 1, paper: 1.2, short: 'Papeles +20%',
     desc: 'La aspiradora corre <b>más</b> y sus papeles valen un <b>20% más</b>.' },
-  { id: 'a_print', branch: 0, key: 'print', label: 'Arreglar impresora', name: 'Zarpa mecánica', icon: '🦾', cost: 6e4, min: 2, short: 'Arregla la impresora',
+  { id: 'a_print', branch: 0, key: 'print', label: 'Arreglar impresora', name: 'Zarpa mecánica', icon: '🦾', cost: 8e4, min: 2, short: 'Arregla la impresora',
     desc: 'Arregla sola la impresora cuando se atasca.', relief: 'La impresora se arregla sola' },
-  { id: 'a_drone', branch: 0, name: 'Dron triturador', icon: '🛸', cost: 1.5e10, max: 5, grow: 4, min: 5, paper: 1.2, short: 'Papeles +20%',
+  { id: 'a_drone', branch: 0, name: 'Dron triturador', icon: '🛸', cost: 1e11, max: 5, grow: 4, min: 5, paper: 1.2, short: 'Papeles +20%',
     desc: 'Lleva los papeles a la trituradora: valen un <b>20% más</b>.' },
-  { id: 'm_drone2', branch: 0, name: 'Turbohélices', icon: '🌀', cost: 8e11, max: 5, grow: 3, min: 6, paper: 1.2, short: 'Papeles +20%',
+  { id: 'm_drone2', branch: 0, name: 'Turbohélices', icon: '🌀', cost: 3e13, max: 5, grow: 3, min: 6, paper: 1.2, short: 'Papeles +20%',
     desc: 'El dron vuela más rápido: los papeles valen un <b>20% más</b>.' },
 
-  { id: 'a_hire', branch: 1, key: 'hire', label: 'Contratar', name: 'Jefa de personal', icon: '🧑‍💼', cost: 3e5, min: 2, short: 'Contrata por ti',
+  { id: 'a_hire', branch: 1, key: 'hire', label: 'Contratar', name: 'Jefa de personal', icon: '🧑‍💼', cost: 4e5, min: 2, short: 'Contrata por ti',
     desc: 'Contrata gatos sola cuando hay mesas libres.', relief: 'Las mesas se llenan solas' },
-  { id: 'a_type', branch: 1, key: 'type', label: 'Tu mesa', name: 'Robot oficinista', icon: '⌨️', cost: 6e6, min: 3, short: 'Trabaja en tu mesa',
+  { id: 'a_type', branch: 1, key: 'type', label: 'Tu mesa', name: 'Robot oficinista', icon: '⌨️', cost: 1e7, min: 3, short: 'Trabaja en tu mesa',
     desc: 'Trabaja en tu mesa aunque no estés, un <b>50% más rápido</b>.', relief: 'Tu mesa ya trabaja sin ti' },
-  { id: 'm_type2', branch: 1, name: 'Teclado turbo', icon: '🎹', cost: 2e7, max: 5, grow: 5, min: 3, desk: 1.1, short: 'Tu mesa +10%',
+  { id: 'm_type2', branch: 1, name: 'Teclado turbo', icon: '🎹', cost: 4e7, max: 5, grow: 5, min: 3, desk: 1.1, short: 'Tu mesa +10%',
     desc: 'Tu mesa va un <b>10% más rápida</b>.' },
-  { id: 'a_upg', branch: 1, key: 'upg', label: 'Comprar mejoras', name: 'Gestor de compras', icon: '🛒', cost: 1e9, min: 4, short: 'Compra mejoras por ti',
+  { id: 'a_upg', branch: 1, key: 'upg', label: 'Comprar mejoras', name: 'Gestor de compras', icon: '🛒', cost: 3e9, min: 4, short: 'Compra mejoras por ti',
     desc: 'Compra solo las mejoras baratas del árbol de tu equipo.', relief: 'Las mejoras se compran solas' },
-  { id: 'm_hire2', branch: 1, name: 'Bolsa de empleo', icon: '📋', cost: 1.5e10, max: 5, grow: 4, min: 5, hire: 0.8, short: 'Contratar −20%',
+  { id: 'm_hire2', branch: 1, name: 'Bolsa de empleo', icon: '📋', cost: 1e11, max: 5, grow: 4, min: 5, hire: 0.8, short: 'Contratar −20%',
     desc: 'Contratar gatos cuesta un <b>20% menos</b>.' },
 
-  { id: 'a_help', branch: 2, key: 'help', label: 'Resolver dudas', name: 'Gato supervisor', icon: '👓', cost: 1.5e6, min: 3, short: 'Resuelve los «?»',
+  { id: 'a_help', branch: 2, key: 'help', label: 'Resolver dudas', name: 'Gato supervisor', icon: '👓', cost: 2.5e6, min: 3, short: 'Resuelve los «?»',
     desc: 'Ayuda a los gatos con <b>«?»</b> y te trae café.', relief: 'Las dudas se resuelven solas' },
-  { id: 'a_cart', branch: 2, name: 'Carrito de café', icon: '☕', cost: 4e6, max: 5, grow: 5, min: 3, work: 1.1, short: 'Aguantan +10%',
+  { id: 'a_cart', branch: 2, name: 'Carrito de café', icon: '☕', cost: 6e6, max: 5, grow: 5, min: 3, work: 1.1, short: 'Aguantan +10%',
     desc: 'Lleva café a las mesas: tus gatos aguantan un <b>10% más</b> sin cansarse.' },
-  { id: 'm_cart2', branch: 2, name: 'Café doble', icon: '🫘', cost: 3e8, max: 5, grow: 5, min: 4, work: 1.1, short: 'Aguantan +10%',
+  { id: 'm_cart2', branch: 2, name: 'Café doble', icon: '🫘', cost: 6e8, max: 5, grow: 5, min: 4, work: 1.1, short: 'Aguantan +10%',
     desc: 'Tus gatos aguantan un <b>10% más</b> sin cansarse.' },
-  { id: 'a_massage', branch: 2, name: 'Robot masajista', icon: '💆', cost: 4e11, max: 5, grow: 3, min: 6, speed: 1.1, short: 'Rapidez +10%',
+  { id: 'a_massage', branch: 2, name: 'Robot masajista', icon: '💆', cost: 1.2e13, max: 5, grow: 3, min: 6, speed: 1.1, short: 'Rapidez +10%',
     desc: 'Da masajes en la mesa: trabajan un <b>10% más rápido</b>.' },
-  { id: 'm_massage2', branch: 2, name: 'Aceite de hierba gatera', icon: '🌿', cost: 5e12, max: 5, grow: 2, min: 7, speed: 1.1, short: 'Rapidez +10%',
+  { id: 'm_massage2', branch: 2, name: 'Aceite de hierba gatera', icon: '🌿', cost: 3e14, max: 5, grow: 2, min: 7, speed: 1.1, short: 'Rapidez +10%',
     desc: 'Masajes aún mejores: trabajan un <b>10% más rápido</b>.' },
 
-  { id: 'a_waiter', branch: 3, name: 'Robot camarero', icon: '🍽️', cost: 1e8, max: 5, grow: 4, min: 4, rest: 0.93, short: 'Descansos −7%',
+  { id: 'a_waiter', branch: 3, name: 'Robot camarero', icon: '🍽️', cost: 2e8, max: 5, grow: 4, min: 4, rest: 0.93, short: 'Descansos −7%',
     desc: 'Lleva pescado a los gatos con hambre. Los descansos duran un <b>7% menos</b>.' },
-  { id: 'a_sushi', branch: 3, name: 'Cinta de sushi', icon: '🍣', cost: 8e8, max: 5, grow: 4, min: 4, rest: 0.93, short: 'Descansos −7%',
+  { id: 'a_sushi', branch: 3, name: 'Cinta de sushi', icon: '🍣', cost: 2.5e9, max: 5, grow: 4, min: 4, rest: 0.93, short: 'Descansos −7%',
     desc: 'Comen sin hacer cola: los descansos duran un <b>7% menos</b>.' },
-  { id: 'm_waiter2', branch: 3, name: 'Patines', icon: '🛼', cost: 5e9, max: 5, grow: 4, min: 5, rest: 0.93, short: 'Descansos −7%',
+  { id: 'm_waiter2', branch: 3, name: 'Patines', icon: '🛼', cost: 2.5e10, max: 5, grow: 4, min: 5, rest: 0.93, short: 'Descansos −7%',
     desc: 'El camarero corre más: los descansos duran un <b>7% menos</b>.' },
-  { id: 'a_beds', branch: 3, name: 'Camas calientes', icon: '🔥', cost: 3e10, max: 5, grow: 4, min: 5, rest: 0.9, short: 'Descansos −10%',
+  { id: 'a_beds', branch: 3, name: 'Camas calientes', icon: '🔥', cost: 2.5e11, max: 5, grow: 4, min: 5, rest: 0.9, short: 'Descansos −10%',
     desc: 'Se duermen al momento: los descansos duran un <b>10% menos</b>.' },
-  { id: 'm_beds2', branch: 3, name: 'Mantas de lana', icon: '🧶', cost: 1e12, max: 5, grow: 3, min: 6, speed: 1.1, short: 'Rapidez +10%',
+  { id: 'm_beds2', branch: 3, name: 'Mantas de lana', icon: '🧶', cost: 4e13, max: 5, grow: 3, min: 6, speed: 1.1, short: 'Rapidez +10%',
     desc: 'Se despiertan como nuevos: trabajan un <b>10% más rápido</b>.' },
 ];
 // tareas que se hacen solas (tienen interruptor en el panel)
@@ -97,7 +97,7 @@ const AUTOMATIONS = BOTS.filter(b => b.key);
 // Cuatro ramas. Cada mejora tiene niveles y necesita al menos un nivel de la anterior.
 // Cada una cambia algo distinto de cómo trabajan tus gatos. type: qué cambia · value: lo que aporta CADA nivel
 //   speed: rapidez al trabajar · double: encargos dobles · walk: rapidez al andar · sleep: lo que dura el descanso
-//   stamina: lo que aguantan · cover: se cubren al descansar · sprint: acelerón al volver · value: precio de los encargos
+//   stamina: lo que aguantan · mood: ánimo · sprint: acelerón al volver · value: precio de los encargos
 //   gold: encargos dorados · hire: precio de contratar · focus: trabajan con dudas · tidy: recogen papeles
 //   teamsize: compañerismo · clickpct: ayudan a tu mesa
 const TEAM_BRANCHES = ['⚡ Trabajo', '🐾 Energía felina', '📣 Encargos', '🤝 Equipo'];
@@ -107,27 +107,27 @@ const TEAM = [
   // Trabajo: cuánto tardan en cada encargo
   { id: 'g_wifi', branch: 0, name: 'Wifi decente', icon: '📶', cost: 60, type: 'speed', value: 1.17, desc: 'Tus gatos trabajan un <b>17% más rápido</b>.' },
   { id: 't_formacion', branch: 0, name: 'Formación continua', icon: '📚', cost: 1500, type: 'speed', value: 1.17, desc: 'Aprenden atajos: trabajan un <b>17% más rápido</b>.' },
-  { id: 't_rascador', branch: 0, name: 'Uñas afiladas', icon: '🪵', cost: 6e5, type: 'speed', value: 1.17, desc: 'Teclean mejor: trabajan un <b>17% más rápido</b>.' },
-  { id: 't_becas', branch: 0, name: 'Programa de becas', icon: '🎓', cost: 1.5e8, type: 'speed', value: 1.17, desc: 'Gatos expertos: trabajan un <b>17% más rápido</b>.' },
-  { id: 't_leyenda', branch: 0, name: 'Leyendas felinas', icon: '🌟', cost: 2e10, type: 'double', value: 0.1, desc: '<b>+10%</b> de probabilidad de entregar <b>dos encargos</b> a la vez.' },
+  { id: 't_rascador', branch: 0, name: 'Uñas afiladas', icon: '🪵', cost: 8e5, type: 'speed', value: 1.17, desc: 'Teclean mejor: trabajan un <b>17% más rápido</b>.' },
+  { id: 't_becas', branch: 0, name: 'Programa de becas', icon: '🎓', cost: 3e8, type: 'speed', value: 1.17, desc: 'Gatos expertos: trabajan un <b>17% más rápido</b>.' },
+  { id: 't_leyenda', branch: 0, name: 'Leyendas felinas', icon: '🌟', cost: 1.5e11, type: 'double', value: 0.1, desc: '<b>+10%</b> de probabilidad de entregar <b>dos encargos</b> a la vez.' },
   // Energía: andar, descansar y volver con ganas
-  { id: 't_cascabel', branch: 1, name: 'Cascabel ligero', icon: '🔔', cost: 200, type: 'walk', value: 1.15, desc: 'Tus gatos caminan un <b>15% más rápido</b> y vuelven antes a su mesa.' },
-  { id: 't_cojin', branch: 1, name: 'Cojín térmico', icon: '🛏️', cost: 6e4, min: 2, type: 'sleep', value: 0.88, desc: 'Sus descansos duran un <b>12% menos</b>.' },
-  { id: 't_atun', branch: 1, name: 'Latas de atún premium', icon: '🐟', cost: 3e6, min: 2, type: 'stamina', value: 1.15, desc: 'Aguantan un <b>15% más</b> sin cansarse.' },
-  { id: 'g_futbolin', branch: 1, name: 'Turnos en la torre', icon: '🗼', cost: 5e8, min: 2, type: 'cover', value: 0.1, desc: 'Cuando un gato descansa, los demás hacen un <b>10%</b> de su trabajo.' },
-  { id: 'g_plantas', branch: 1, name: 'Hierba gatera', icon: '🪴', cost: 4e10, min: 2, type: 'sprint', value: 0.1, desc: 'Al volver de descansar trabajan <b>el doble de rápido</b> durante un <b>10%</b> de su turno.' },
+  { id: 't_cascabel', branch: 1, name: 'Cascabel ligero', icon: '🔔', cost: 150, grow: 3, type: 'walk', value: 1.15, desc: 'Tus gatos caminan un <b>15% más rápido</b> y vuelven antes a su mesa.' },
+  { id: 't_cojin', branch: 1, name: 'Cojín térmico', icon: '🛏️', cost: 8e4, min: 2, type: 'sleep', value: 0.88, desc: 'Descansan un <b>12% menos</b> y vuelven con más <b>ánimo</b>.' },
+  { id: 't_atun', branch: 1, name: 'Latas de atún premium', icon: '🐟', cost: 5e6, min: 2, type: 'stamina', value: 1.15, desc: 'Aguantan un <b>15% más</b> sin cansarse y con más <b>ánimo</b>.' },
+  { id: 'g_futbolin', branch: 1, name: 'Torre rascadora', icon: '🗼', cost: 1.2e9, min: 2, type: 'mood', value: 1.12, desc: 'Juegan al descansar: su <b>ánimo</b> sube un <b>12%</b> y rinden más.' },
+  { id: 'g_plantas', branch: 1, name: 'Hierba gatera', icon: '🪴', cost: 4e11, min: 2, type: 'sprint', value: 0.1, desc: 'Al volver de descansar trabajan <b>el doble de rápido</b> durante un <b>10%</b> de su turno.' },
   // Encargos: lo que te pagan por cada uno (los de tus gatos y los tuyos)
   { id: 'v_tarjetas', branch: 2, name: 'Tarjetas de visita', icon: '📇', cost: 500, type: 'value', value: 1.35, desc: 'Cada encargo se paga un <b>35% más</b>. También los tuyos.' },
   { id: 'v_web', branch: 2, name: 'Página web', icon: '🌐', cost: 1.5e4, type: 'value', value: 1.35, desc: 'Llegan clientes mejores: los encargos se pagan un <b>35% más</b>.' },
-  { id: 'v_redes', branch: 2, name: 'Vídeo viral', icon: '📱', cost: 1e7, type: 'gold', value: 0.01, desc: '<b>+1%</b> de encargos <b>dorados</b>, que pagan <b>x20</b>.' },
-  { id: 'v_tv', branch: 2, name: 'Anuncio en televisión', icon: '📺', cost: 1.5e9, type: 'value', value: 1.35, desc: 'Te conoce todo el mundo: los encargos se pagan un <b>35% más</b>.' },
-  { id: 't_monopolio', branch: 2, name: 'Monopolio', icon: '👑', cost: 1.5e11, type: 'value', value: 1.35, desc: 'Tú pones el precio: los encargos se pagan un <b>35% más</b>.' },
+  { id: 'v_redes', branch: 2, name: 'Vídeo viral', icon: '📱', cost: 2e7, type: 'gold', value: 0.01, desc: '<b>+1%</b> de encargos <b>dorados</b>, que pagan <b>x20</b>.' },
+  { id: 'v_tv', branch: 2, name: 'Anuncio en televisión', icon: '📺', cost: 5e9, type: 'value', value: 1.35, desc: 'Te conoce todo el mundo: los encargos se pagan un <b>35% más</b>.' },
+  { id: 't_monopolio', branch: 2, name: 'Monopolio', icon: '👑', cost: 2.5e12, type: 'value', value: 1.35, desc: 'Tú pones el precio: los encargos se pagan un <b>35% más</b>.' },
   // Equipo: contratar, ayudarse y echarte una mano
   { id: 't_entrevistas', branch: 3, name: 'Entrevistas eficaces', icon: '🤝', cost: 200, type: 'hire', value: 0.93, desc: 'Contratar gatos cuesta un <b>7% menos</b>.' },
   { id: 't_cultura', branch: 3, name: 'Gatos espabilados', icon: '💜', cost: 1500, type: 'focus', value: 0.2, desc: 'Con <b>«?»</b> o con hambre siguen trabajando al <b>20%</b> en vez de pararse.' },
   { id: 't_fengshui', branch: 3, name: 'Orden y armonía', icon: '☯️', cost: 4e4, type: 'tidy', value: 1, desc: 'Al caminar recogen los papeles que tengan cerca. Cada nivel, <b>desde más lejos</b>.' },
-  { id: 't_teambuild', branch: 3, name: 'Team building', icon: '🧗', cost: 3e7, type: 'teamsize', value: 0.01, desc: 'Trabajan un <b>1% más rápido</b> por cada gato que tengas.' },
-  { id: 'g_comedor', branch: 3, name: 'Menú de equipo', icon: '🍱', cost: 2.5e9, type: 'clickpct', value: 0.0125, desc: 'Te echan una pata: tu mesa gana además un <b>5%</b> de lo que producen tus gatos.' },
+  { id: 't_teambuild', branch: 3, name: 'Team building', icon: '🧗', cost: 6e7, type: 'teamsize', value: 0.01, desc: 'Trabajan un <b>1% más rápido</b> por cada gato que tengas.' },
+  { id: 'g_comedor', branch: 3, name: 'Menú de equipo', icon: '🍱', cost: 1e10, type: 'clickpct', value: 0.02, desc: 'Te echan una pata: tu mesa gana además un <b>8%</b> de lo que producen tus gatos.' },
 ];
 // coloca cada rama en su columna, en orden, y las junta en UPGRADES
 function layTree(list, names, tab) {

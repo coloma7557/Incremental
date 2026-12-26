@@ -207,8 +207,8 @@ const SKILL_SHORT = { root: 'Tu mesa x2', a1: 'Más por ciclo', a2: 'Tu mesa x2'
 function shortOf(s) {
   if (!s.tree) return SKILL_SHORT[s.id] || '';
   if (s.short) return s.short;
-  return { speed: 'Rapidez +17%', double: 'Dobles +10%', walk: 'Andan +15%', sleep: 'Descansos −12%', stamina: 'Aguantan +15%', cover: 'Se cubren +10%', sprint: 'Acelerón +10%',
-    value: 'Precio +35%', gold: 'Dorados +1%', hire: 'Contratar −7%', focus: 'Con dudas +20%', tidy: 'Recogen papeles', teamsize: '+1% por gato', clickpct: 'Tu mesa +5%' }[s.type] || '';
+  return { speed: 'Rapidez +17%', double: 'Dobles +10%', walk: 'Andan +15%', sleep: 'Descansos −12%', stamina: 'Aguantan +15%', mood: 'Ánimo +12%', sprint: 'Acelerón +10%',
+    value: 'Precio +35%', gold: 'Dorados +1%', hire: 'Contratar −7%', focus: 'Con dudas +20%', tidy: 'Recogen papeles', teamsize: '+1% por gato', clickpct: 'Tu mesa +8%' }[s.type] || '';
 }
 const branchColor = s => s.id === 'final' ? '#ffd23f' : (BRANCH_META[s.branch] || {}).c || '#ffd23f';
 
@@ -371,7 +371,7 @@ const TEAM_STATS = {
   walk: ['🐾', 'Velocidad al andar', () => walkSpeed(), v => 'x' + fmt(v, 2)],
   sleep: ['😴', 'Descansan', () => restSecs(), secs],
   stamina: ['💪', 'Aguantan', () => workSecs(), secs],
-  cover: ['🤝', 'Se cubren', () => teamSum('cover'), pc],
+  mood: ['😺', 'Ánimo', () => mood(), v => 'x' + fmt(v, 2)],
   sprint: ['🚀', 'Acelerón al volver', () => sprintPart(), v => pc(v) + ' del turno'],
   value: ['💶', 'Precio de los encargos', () => valuePerPT(), v => 'x' + fmt(v, 2)],
   gold: ['⭐', 'Encargos dorados', () => goldChance(), pc],
@@ -387,7 +387,7 @@ function teamSheet() {
   return `<div class="psheet">
     <div class="ps-head"><img class="sprite" src="${workerPic('gato')}" alt=""><div><b>Tu equipo</b><small>${fmt(totalWorkers())} gatos · ${owned} / ${all} niveles</small></div></div>
     ${row('🐱', 'Producen', money(staffPTps() * valuePerPT()) + '/s')}
-    ${['speed', 'walk', ...(tiredOn() ? ['stamina', 'sleep'] : []), ...['double', 'gold', 'sprint'].filter(k => teamSum(k))].map(k => { const [i, n, f, v] = TEAM_STATS[k]; return row(i, n, v(f())); }).join('')}
+    ${['speed', 'walk', ...(tiredOn() ? ['stamina', 'sleep', 'mood'] : []), ...['double', 'gold', 'sprint'].filter(k => teamSum(k))].map(k => { const [i, n, f, v] = TEAM_STATS[k]; return row(i, n, v(f())); }).join('')}
   </div>`;
 }
 // Ficha de las máquinas: cuánto rato trabajan y descansan tus gatos
@@ -395,7 +395,7 @@ function botSheet() {
   const row = (i, k, v) => `<div class="ps-row"><span>${i} ${k}</span><b>${v}</b></div>`;
   return `<div class="psheet">
     <div class="ps-head">${spriteImg('camarero')}<div><b>Tus máquinas</b><small>${BOTS.filter(u => hasUpg(u.id)).length} / ${BOTS.length} compradas</small></div></div>
-    ${tiredOn() ? row('💼', 'Trabajan', Math.round(workSecs()) + ' s') + row('😴', 'Descansan', Math.round(restSecs()) + ' s') + row('⏱️', 'Tiempo trabajando', Math.round(workShare() * 100) + '%') : ''}
+    ${tiredOn() ? row('💼', 'Trabajan', Math.round(workSecs()) + ' s') + row('😴', 'Descansan', Math.round(restSecs()) + ' s') + row('😺', 'Ánimo', 'x' + fmt(mood(), 2)) + '<small>Con más ánimo, rinden más.</small>' : ''}
     ${row('📄', 'Papeles', 'x' + fmt(paperAuto(), 1))}
   </div>`;
 }
