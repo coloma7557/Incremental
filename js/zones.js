@@ -247,7 +247,7 @@ function goRest(n) {
   s.by = n; n.spot = s;
   n.path = [tileCenter(d.x, d.cy + 1)].concat(route.map(t => tileCenter(t.tx, t.ty)), [{ x: s.x, y: s.y }]);
   n.state = 'walk';
-  n.restFor = Math.max(4, restSecs() - n.path.length * TILE * 2 / NPC_SPEED);
+  n.restFor = Math.max(2, restSecs());
   n.onArrive = () => { n.state = 'rest'; n.dir = s.dir; };
   return true;
 }
@@ -265,8 +265,8 @@ function backToDesk(n) {
 // ---------- Máquinas que se pasean ----------
 // Cada una va de mesa en mesa. treat: lo que recibe el gato · secs: lo que tarda en cada uno
 const ROAMERS = [
-  { id: 'a_cart', treat: 'cafe', secs: 0.9, speed: () => hasUpg('m_cart2') ? 58 : 44, home: [10, 5] },
-  { id: 'a_waiter', treat: 'pez', secs: 0.7, speed: () => hasUpg('m_waiter2') ? 92 : 54, home: [13, 12] },
+  { id: 'a_cart', treat: 'cafe', secs: 0.9, speed: () => 44 * Math.pow(1.07, upgLvl('m_cart2')), home: [10, 5] },
+  { id: 'a_waiter', treat: 'pez', secs: 0.7, speed: () => 54 * Math.pow(1.12, upgLvl('m_waiter2')), home: [13, 12] },
   { id: 'a_massage', treat: 'amor', secs: 2.4, speed: () => 46, home: [29, 5] },
 ];
 function updateRoamers(dt) {
@@ -302,7 +302,7 @@ function updateDrone(dt) {
   if (!hasUpg('a_drone') || !world.vac) { world.drone = null; return; }
   const s = world.shredder, d = world.drone || (world.drone = { x: s.x, y: s.y - 26, load: 0, jobs: 0 });
   const to = d.load ? { x: s.x, y: s.y - 24 } : d.jobs ? { x: world.vac.x, y: world.vac.y - 18 } : { x: world.vac.x + 14, y: world.vac.y - 24 };
-  const dx = to.x - d.x, dy = to.y - d.y, q = Math.hypot(dx, dy), step = (hasUpg('m_drone2') ? 190 : 120) * dt;
+  const dx = to.x - d.x, dy = to.y - d.y, q = Math.hypot(dx, dy), step = 120 * Math.pow(1.1, upgLvl('m_drone2')) * dt;
   if (q > step) { d.x += dx / q * step; d.y += dy / q * step; return; }
   d.x = to.x; d.y = to.y;
   if (d.load) { d.load = 0; world.shred = 1; spawnCoins(s.x, s.y - 14, 5); }

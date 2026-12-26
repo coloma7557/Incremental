@@ -624,7 +624,7 @@ function updateVac(dt) {
     v.suck = 0.5; v.rest = 0.25; v.path = null;
     takePaper(pa, true);
   }
-  if (v.path) { moveNpc(v, dt, hasUpg('m_vac2') ? 62 : 44); return; }
+  if (v.path) { moveNpc(v, dt, 44 * Math.pow(1.1, upgLvl('m_vac2'))); return; }
   v.animT += dt;
   if ((v.rest -= dt) > 0) return;
   const pa = world.papers.slice().sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y))[0];
@@ -894,6 +894,8 @@ function moveNpc(n, dt, speed = NPC_SPEED) {
   } else { n.x += dx / dist * step; n.y += dy / dist * step; }
 }
 
+// recién descansado y con hierba gatera: va el doble de rápido un rato
+const sprinting = n => tiredOn() && n.state === 'sit' && !n.help && !n.doze && n.energy > 1 - sprintPart();
 function sendForCoffee(n) {
   const d = world.desks[n.slot];
   const route = bfs(d.x, d.cy + 1, world.coffee.tx, 2);
@@ -919,12 +921,18 @@ function updateWorld(dt) {
   updateDesk(dt);
   updateTasks(dt, now);
 
+  const typeRate = 1 + Math.log2(orderSpeed()) * 0.15;   // cuanto más rápido trabajan, más deprisa teclean
   for (const n of world.npcs) {
     updateTired(n, dt);
     if (n.treatT > 0) n.treatT -= dt;
-    if (n.path) moveNpc(n, dt, n.spot || tiredOn() ? 58 : NPC_SPEED);
+    if (n.path) {
+      moveNpc(n, dt, (n.spot || tiredOn() ? 58 : NPC_SPEED) * walkSpeed());
+      // ordenados: recogen los papeles que se cruzan
+      const reach = tidyReach();
+      if (reach) for (const pa of world.papers.slice()) if (Math.hypot(pa.x - n.x, pa.y - n.y) < reach) { takePaper(pa, true); n.thanks = 0.6; }
+    }
     else if (n.state === 'wait' && now >= n.waitUntil) { const a = n.after; n.after = null; if (a) a(); }
-    else n.animT += dt;
+    else n.animT += dt * (n.state === 'sit' ? typeRate * (sprinting(n) ? 1.8 : 1) : 1);
     if (n.fx > 0) n.fx = Math.max(0, n.fx - dt);
     if (n.thanks > 0) n.thanks -= dt;
     if (n.help && now > n.helpUntil) { if (n.help === 'food') n.energy = 0; n.help = false; }
@@ -933,22 +941,27 @@ function updateWorld(dt) {
     if (v.path) moveNpc(v, dt, 80);
     else v.animT += dt;
   }
-  // cada empleado que trabaja «cobra» cada pocos segundos: se ve el dinero salir de su mesa
+  // cada gato «cobra» al entregar un encargo: cuanto más rápido trabajan, más monedas se ven
   const vpt = valuePerPT();
   const vis = {};
   for (const n of world.npcs) vis[n.type] = (vis[n.type] || 0) + 1;
   for (const n of world.npcs) {
     if (n.state !== 'sit' || n.help || n.doze) continue;
-    n.payT = (n.payT === undefined ? Math.random() * 3 : n.payT) - dt;
+    const period = Math.max(1, orderSecs()) / (sprinting(n) ? 2 : 1);
+    n.payT = (n.payT === undefined ? Math.random() * period : n.payT) - dt;
     if (n.payT > 0) continue;
-    const period = 4 + Math.random() * 3;
-    n.payT = period;
+    n.payT = period * (0.8 + Math.random() * 0.4);
     const w = WORKERS.find(x => x.id === n.type);
-    const amount = workerPTps(w) / (owned(n.type) || 1) / workShare() * vpt * period;
+    const amount = catPTps() / orderBonus() / deskShare() * vpt * Math.max(1, orderSecs());   // un encargo normal
     if (!(amount > 0)) continue;
-    const txt = Math.random() < 0.35 ? '+' + money(amount) : '';
+    const gold = Math.random() < goldChance(), twice = Math.random() < doubleChance();
+    // pocas cifras a la vez, para que no se amontonen: el resto son solo monedas (dos si el encargo es doble)
+    const say = world.time > (world.sayAt || 0) && (gold || Math.random() < 0.35);
+    if (say) world.sayAt = world.time + 0.8;
+    const txt = !say ? '' : gold ? '★ +' + money(amount * GOLD_PAY) : '+' + money(amount * (twice ? 2 : 1));
     wctx.font = `700 6.5px ${FONT_UI}`;
-    world.coins.push({ x: n.x, y: n.y - 24, vy: -9, life: 1.3, txt, w: wctx.measureText(txt).width, col: shade(w.color, 0.45) });
+    world.coins.push({ x: n.x, y: n.y - 24, vy: gold ? -13 : -9, life: gold ? 1.9 : 1.3, txt, w: wctx.measureText(txt).width, col: gold ? '#ffd23f' : shade(w.color, 0.45) });
+    if (twice) world.coins.push({ x: n.x + 6, y: n.y - 27, vy: -9, life: 1.3, txt: '', w: 0, col: '#ffd23f' });
   }
   for (const c of world.coins) { c.y += c.vy * dt; c.vy *= 1 - dt * 1.5; c.life -= dt * 0.8; }
   // de vez en cuando un gato lanza una bola de papel
@@ -960,7 +973,7 @@ function updateWorld(dt) {
   }
   // ¿te llega para contratar un gato y hay mesa libre? (las mesas vacías parpadean)
   world.canHire = !!quickHireTarget();
-  world.coins = world.coins.filter(c => c.life > 0).slice(-30);
+  world.coins = world.coins.filter(c => c.life > 0).slice(-40);
 
   // un gato tiene una duda o, desde la Zona de descanso, hambre
   if (now >= world.nextHelp) {
@@ -1164,6 +1177,7 @@ function renderWorld() {
       else drawPerson(g, n.x, n.y, { style: 'becario', skin: n.skin, dir: n.dir, moving: !!n.path, anim: n.animT,
         seated: sitting, typing: sitting && !n.help && !n.doze, chair: chairColor(n.uid), scale: sc, look: catLook(n.uid) });
       drawEnergy(g, n);
+      if (sprinting(n)) { const bx = n.x + 8, by = n.y - 20 + Math.sin(t * 12) * 0.7; g.fillStyle = '#ffe14d'; g.strokeStyle = OUTLINE; g.lineWidth = 0.6; g.beginPath(); for (const [a, b] of [[1, -4.5], [-3, 1], [-0.5, 1], [-1.5, 4.5], [3, -1.5], [0.5, -1.5]]) g.lineTo(bx + a, by + b); g.closePath(); g.fill(); g.stroke(); }
       if (n.help === 'food') { const by = n.y - 22 + Math.sin(t * 5); drawBubble(n.x, by, '', '#d6f0ff'); g.lineWidth = 0.6; g.strokeStyle = OUTLINE; drawFish(g, n.x, by - 5.4, 0.95); }
       else if (n.help) drawBubble(n.x, n.y - 22 + Math.sin(t * 5), '?', '#ffffff');
       else if (n.treatT > 0) drawTreat(g, n);

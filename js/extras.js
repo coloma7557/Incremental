@@ -224,7 +224,7 @@ function extraWorldItems(items) {
 ACHIEVEMENTS.push(
   { id: 'decor1',   icon: '🪴', name: 'Hogar, dulce oficina',   desc: 'Compra tu primer mueble.',                check: s => Object.keys(s.decor || {}).length >= 1 },
   { id: 'decorAll', icon: '🛋️', name: 'Interiorista',           desc: 'Ten todo el mobiliario a la vez.',        check: s => DECOR.every(d => s.decor && s.decor[d.id]) },
-  { id: 'arcade10', icon: '🕹️', name: 'Récord de la oficina',   desc: 'Juega 10 partidas en la recreativa.',     check: s => (s.stats.arcade || 0) >= 10 },
+  { id: 'arcade10', icon: '🕹️', name: 'Récord de la oficina',   desc: 'Juega 5 partidas en la recreativa.',      check: s => (s.stats.arcade || 0) >= 5 },
 );
 
 // ---------- Flechas en el borde cuando algo importante queda fuera de la vista ----------

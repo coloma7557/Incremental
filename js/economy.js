@@ -133,14 +133,35 @@ const capacity = () => OFFICES[S.office].cap;
 // producto de un efecto (work, rest, staff, paper…) de las máquinas compradas
 const botMul = k => BOTS.reduce((m, b) => b[k] ? m * Math.pow(b[k], upgLvl(b.id)) : m, 1);
 
+// lo que suman todos los niveles de un tipo de mejora del equipo (multiplicando o sumando)
+const teamMul = t => TEAM.reduce((m, u) => u.type === t ? m * upgPow(u) : m, 1);
+const teamSum = t => TEAM.reduce((n, u) => u.type === t ? n + u.value * upgLvl(u.id) : n, 0);
+
 // ---------- Cansancio ----------
 // Desde la Zona de descanso, cada gato trabaja un rato, se cansa y va a descansar. Lo que producen es la media:
 // el tiempo que pasan trabajando. (En la oficina se les ve ir y volver con esos mismos tiempos.)
 const TIRED_FROM = 2, WORK_SECS = 50, REST_SECS = 30;
+const WALK_SECS = 12, COFFEE_EVERY = 30;   // ir y volver andando · antes de la Zona de descanso, cada cuánto van a por café
 const tiredOn = () => S.office >= TIRED_FROM;
-const workSecs = () => WORK_SECS * botMul('work');
-const restSecs = () => REST_SECS * botMul('rest');
-const workShare = () => tiredOn() ? workSecs() / (workSecs() + restSecs()) : 1;
+const workSecs = () => WORK_SECS * botMul('work') * teamMul('stamina');
+const restSecs = () => REST_SECS * botMul('rest') * teamMul('sleep');
+const walkSpeed = () => teamMul('walk');
+const walkSecs = () => WALK_SECS / walkSpeed();
+const workShare = () => { const w = tiredOn() ? workSecs() : COFFEE_EVERY; return w / (w + walkSecs() + (tiredOn() ? restSecs() : 0)); };
+
+// ---------- Cómo trabajan los gatos ----------
+// Cada gato entrega un encargo cada orderSecs(). Lo que producen es la media de todo lo de abajo.
+const ORDER_SECS = 8;
+const orderSpeed = () => teamMul('speed') * botMul('speed') * (1 + teamSum('teamsize') * totalWorkers());
+const orderSecs = () => ORDER_SECS / orderSpeed();
+const doubleChance = () => teamSum('double');
+const goldChance = () => teamSum('gold');
+const sprintPart = () => teamSum('sprint');       // parte del turno que van con acelerón
+const focusPart = () => teamSum('focus');         // lo que rinden mientras esperan ayuda
+const tidyReach = () => teamSum('tidy') ? 5 + 3 * teamSum('tidy') : 0;
+const orderBonus = () => (1 + doubleChance()) * (1 + goldChance() * (GOLD_PAY - 1));
+// parte del tiempo que su mesa produce, contando a los compañeros que les cubren y el acelerón de la vuelta
+const deskShare = () => { const s = workShare(); return (s + (1 - s) * teamSum('cover')) * (1 + sprintPart()); };
 
 // Ritmo de la oficina (1 = todo al día): los papeles sin recoger y la impresora atascada lo frenan
 function officeFlow() {
@@ -160,9 +181,8 @@ function zoneBoost() {
 
 function globalMult() {
   let m = 1 + achPct() / 100 * achCount();
-  if (sk('final')) m *= 3;
+  if (sk('final')) m *= 2;
   if (S.story && S.story.ended) m *= 2;
-  for (const u of UPGRADES) if (u.type === 'global') m *= upgPow(u);
   if (feverActive()) m *= FEVER_MULT;
   return m * officeFlow() * zoneBoost();
 }
@@ -175,19 +195,15 @@ function officeBoost() {
 }
 
 function staffMult() {
-  let m = 1;
-  for (const u of UPGRADES) if (u.type === 'staff') m *= upgPow(u);
-  for (const u of UPGRADES) if (u.type === 'teamsize') m *= 1 + u.value * upgLvl(u.id) * totalWorkers();
-  if (hasDecor('plant')) m *= 1.1;
-  return m * officeBoost() * botMul('staff') * workShare();
+  return (hasDecor('plant') ? 1.1 : 1) * officeBoost() * orderSpeed() * orderBonus() * deskShare();
 }
 
 // lo que produce cada gato por segundo
 const catPTps = () => WORKERS[0].base * staffMult() * globalMult();
-// …y lo que producen todos (los que tienen una duda o hambre están parados)
+// …y lo que producen todos (los que tienen una duda o hambre paran, salvo que estén espabilados)
 function workerPTps(w) {
   const distracted = (typeof world !== 'undefined' && world.distracted && world.distracted[w.id]) || 0;
-  return Math.max(0, owned(w.id) - distracted) * catPTps();
+  return Math.max(0, owned(w.id) - distracted * (1 - focusPart())) * catPTps();
 }
 function staffPTps() {
   let t = 0;
@@ -204,9 +220,7 @@ function clickMult() {
   return m;
 }
 function clickPct() {
-  let p = 0.00625 * sk('a3');
-  for (const u of UPGRADES) if (u.type === 'clickpct' && hasUpg(u.id)) p += u.value;
-  return p;
+  return 0.00625 * sk('a3') + teamSum('clickpct');
 }
 // valor de tu trabajo; tu mesa factura DESK_UNITS veces esto en cada ciclo
 function clickPT() {

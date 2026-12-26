@@ -192,10 +192,10 @@ const BRANCH_META = {
   '🐾 Zarpas':     { t: 'Zarpas',     sub: 'Tu mesa y críticos',         c: '#ffb020' },
   '🏃 Patas':      { t: 'Patas',      sub: 'Velocidad y café',           c: '#22d3ee' },
   '🧠 Mente':      { t: 'Mente',      sub: 'Experiencia y maña',         c: '#c084fc' },
-  '😻 Cuidados':   { t: 'Cuidados',   sub: 'Tus gatos producen más',  c: '#ff6fb5' },
-  '🎓 Formación':  { t: 'Formación',  sub: 'Contratar y aprender',    c: '#4ade80' },
-  '📣 Clientes':   { t: 'Clientes',   sub: 'Ganas más dinero',        c: '#ffb020' },
-  '🛋️ Oficina':    { t: 'Oficina',    sub: 'Tú y ellos',              c: '#22d3ee' },
+  '⚡ Trabajo':        { t: 'Trabajo',    sub: 'Trabajan más rápido',      c: '#22d3ee' },
+  '🐾 Energía felina': { t: 'Energía',    sub: 'Andar, dormir y volver',   c: '#ff6fb5' },
+  '📣 Encargos':       { t: 'Encargos',   sub: 'Cada uno paga más',        c: '#ffb020' },
+  '🤝 Equipo':         { t: 'Equipo',     sub: 'Se ayudan y te ayudan',    c: '#4ade80' },
   '🧹 Limpieza':   { t: 'Limpieza',   sub: 'Papeles e impresora',     c: '#22d3ee' },
   '🧑‍💼 Gestión':    { t: 'Gestión',    sub: 'Trabajan por ti',         c: '#c084fc' },
   '☕ Energía':     { t: 'Energía',    sub: 'Tardan más en cansarse',  c: '#ffb020' },
@@ -207,8 +207,8 @@ const SKILL_SHORT = { root: 'Tu mesa x2', a1: 'Más por ciclo', a2: 'Tu mesa x2'
 function shortOf(s) {
   if (!s.tree) return SKILL_SHORT[s.id] || '';
   if (s.short) return s.short;
-  const p = Math.round((s.value - 1) * 100);
-  return { staff: `Gatos +${p}%`, value: `Dinero +${p}%`, global: `Todo +${p}%`, hire: 'Contratar −7%', teamsize: '+0,5% por gato' }[s.type] || '';
+  return { speed: 'Rapidez +17%', double: 'Dobles +10%', walk: 'Andan +15%', sleep: 'Descansos −12%', stamina: 'Aguantan +15%', cover: 'Se cubren +10%', sprint: 'Acelerón +10%',
+    value: 'Precio +35%', gold: 'Dorados +1%', hire: 'Contratar −7%', focus: 'Con dudas +20%', tidy: 'Recogen papeles', teamsize: '+1% por gato', clickpct: 'Tu mesa +5%' }[s.type] || '';
 }
 const branchColor = s => s.id === 'final' ? '#ffd23f' : (BRANCH_META[s.branch] || {}).c || '#ffd23f';
 
@@ -362,14 +362,32 @@ function playerSheet() {
     ${row('⚡', 'Racha', 'dura x' + fmt(30 / comboDecay(), 2))}
   </div>`;
 }
-// Ficha del equipo: cuánto rinden tus gatos
+// Qué dato cambia cada tipo de mejora: [icono, nombre, valor, formato]
+const pc = v => Math.round(v * 100) + '%', secs = v => fmt(v, 1) + ' s';
+const TEAM_STATS = {
+  speed: ['⚡', 'Un encargo cada', () => orderSecs(), v => fmt(v, 2) + ' s'],
+  teamsize: ['⚡', 'Un encargo cada', () => orderSecs(), v => fmt(v, 2) + ' s'],
+  double: ['✌️', 'Encargos dobles', () => doubleChance(), pc],
+  walk: ['🐾', 'Velocidad al andar', () => walkSpeed(), v => 'x' + fmt(v, 2)],
+  sleep: ['😴', 'Descansan', () => restSecs(), secs],
+  stamina: ['💪', 'Aguantan', () => workSecs(), secs],
+  cover: ['🤝', 'Se cubren', () => teamSum('cover'), pc],
+  sprint: ['🚀', 'Acelerón al volver', () => sprintPart(), v => pc(v) + ' del turno'],
+  value: ['💶', 'Precio de los encargos', () => valuePerPT(), v => 'x' + fmt(v, 2)],
+  gold: ['⭐', 'Encargos dorados', () => goldChance(), pc],
+  hire: ['📝', 'Contratar un gato', () => workerCost(WORKERS[0]), money],
+  focus: ['❓', 'Rinden con dudas', () => focusPart(), pc],
+  tidy: ['📄', 'Recogen papeles', () => tidyReach() / TILE, v => v ? 'a ' + fmt(v, 1) + ' casillas' : 'no'],
+  clickpct: ['🪑', 'Cada ciclo tuyo', () => cycleValue(), money],
+};
+// Ficha del equipo: cómo trabajan tus gatos
 function teamSheet() {
   const row = (i, k, v) => `<div class="ps-row"><span>${i} ${k}</span><b>${v}</b></div>`;
   const owned = upgLevels(S, TEAM), all = TEAM.reduce((a, u) => a + u.max, 0);
   return `<div class="psheet">
     <div class="ps-head"><img class="sprite" src="${workerPic('gato')}" alt=""><div><b>Tu equipo</b><small>${fmt(totalWorkers())} gatos · ${owned} / ${all} niveles</small></div></div>
     ${row('🐱', 'Producen', money(staffPTps() * valuePerPT()) + '/s')}
-    ${row('🪑', 'Mesas', capacity())}
+    ${['speed', 'walk', ...(tiredOn() ? ['stamina', 'sleep'] : []), ...['double', 'gold', 'sprint'].filter(k => teamSum(k))].map(k => { const [i, n, f, v] = TEAM_STATS[k]; return row(i, n, v(f())); }).join('')}
   </div>`;
 }
 // Ficha de las máquinas: cuánto rato trabajan y descansan tus gatos
@@ -451,7 +469,7 @@ function renderSkills() {
     d.innerHTML = isTeam()
       ? pix(`<div class="ti-head">${isBots() ? 'Máquinas' : 'Tu equipo'}</div>
         ${isBots() ? botSheet() : teamSheet()}
-        <p>${isBots() ? 'Hacen tareas por ti y cuidan de tus gatos.' : 'Cada mejora vale para <b>todos tus gatos</b>.'} Puedes subir cada una <b>varios niveles</b>.</p>
+        <p>${isBots() ? 'Hacen tareas por ti y cuidan de tus gatos.' : 'Cada mejora cambia algo de <b>todos tus gatos</b>.'} Puedes subir cada una <b>varios niveles</b>.</p>
         ${isBots() && S.office < 7 ? '<p class="muted">Amplía la oficina para descubrir más.</p>' : ''}
         ${affordable ? `<p class="sd-hint">✨ ¡Puedes comprar ${affordable}!${top ? ' 👍 = la que más te da ahora' : ''}</p>` : ''}`)
       : pix(`<div class="ti-head">Tu gato</div>
@@ -472,7 +490,7 @@ function renderSkills() {
     return;
   }
   const st = skillState(s);
-  const reqNames = s.req.map(r => SKILLS.find(x => x.id === r).name).join(' o ');
+  const reqNames = s.req.map(r => SKILLS.find(x => x.id === r).name).join(' y ');
   let btnTxt = 'Mejorar';
   if (st === 'maxed') btnTxt = '⭐ Nivel máximo';
   else if (st === 'locked') btnTxt = '🔒 Bloqueado';
@@ -512,13 +530,16 @@ function renderTeamDetail(d, u) {
   else if (st === 'locked') btn = '🔒 Bloqueada';
   else if (st === 'available') btn = `Te faltan ${money(cost - S.money)}`;
   const lock = u.after && !hasUpg(u.after) ? `Primero: ${UPGRADES.find(x => x.id === u.after).name}` : (!u.req(S) ? `Antes: ${u.reqText}` : '');
-  const g = st !== 'maxed' ? gainText(mps(), preview(s2 => { s2.upgrades[u.id] = lvl + 1; })) : '';
+  const up = s2 => { s2.upgrades[u.id] = lvl + 1; }, T = TEAM_STATS[u.type];
+  const g = st !== 'maxed' ? gainText(mps(), preview(up)) : '';
+  const stat = T ? `<div class="sd-effects"><div class="sd-row"><span>${T[0]} ${T[1]}</span><span>${st === 'maxed' ? `<b>${T[3](T[2]())}</b>` : `<s>${T[3](T[2]())}</s> → <b>${T[3](preview(up, T[2]))}</b>`}</span></div></div>` : '';
   d.innerHTML = pix(`
     <div class="ti-head">Info de mejora</div>
     <div class="ti-pic" style="--bc:${branchColor(u)}">${catIcon(u.id, u.icon)}</div>
     <div class="ti-name">${u.name}</div>
     <div class="ti-lvl" style="--bc:${branchColor(u)}">${(BRANCH_META[u.branch] || {}).t || ''} · ${u.max > 1 ? `nivel ${lvl} de ${u.max}` : lvl ? 'comprada' : 'máquina'}</div>
     <p class="ti-desc">${u.max > 1 ? '<small class="ti-per">Cada nivel</small>' : ''}${u.desc}</p>
+    ${stat}
     ${lock ? `<p class="muted ti-desc">${lock}</p>` : ''}
     ${st !== 'maxed' ? `<div class="ti-cost">💰 ${money(cost)}</div>` : ''}
     ${st === 'available' ? `<p class="muted ti-desc">${etaText(cost)}</p>` : ''}
