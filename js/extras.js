@@ -5,21 +5,21 @@
 
 // ---------- Mobiliario ----------
 const DECOR = [
-  { id: 'plant',     icon: '🪴', name: 'Plantas de interior',  minOffice: 0, cost: 300,   color: '#2ec866',
+  { id: 'plant',     icon: '🪴', name: 'Plantas de interior',  cost: 300, color: '#2ec866',
     desc: 'Tus gatos producen un 10% más.' },
-  { id: 'radio',     icon: '📻', name: 'Radio con música',     minOffice: 0, cost: 2500,  color: '#ff4f8b',
+  { id: 'radio',     icon: '📻', name: 'Radio con música',     cost: 1200, color: '#ff4f8b',
     desc: 'Cada papel recogido vale el doble.' },
-  { id: 'sofa',      icon: '🛋️', name: 'Sofá de descanso',     minOffice: 1, cost: 4e4,   color: '#8b5cf6',
+  { id: 'sofa',      icon: '🛋️', name: 'Sofá de descanso',     cost: 5000, color: '#8b5cf6',
     desc: 'Piden ayuda un 40% menos y ayudarles paga el doble.' },
-  { id: 'arcade',    icon: '🕹️', name: 'Máquina recreativa',   minOffice: 2, cost: 2e5, color: '#3d7bff',
+  { id: 'arcade',    icon: '🕹️', name: 'Máquina recreativa',   cost: 2e4, color: '#3d7bff',
     desc: '+5% de experiencia. Juega cada 90 s y gana más.' },
-  { id: 'water',     icon: '🚰', name: 'Fuente de agua',       minOffice: 3, cost: 5e6,   color: '#1fc8e3',
+  { id: 'water',     icon: '🚰', name: 'Fuente de agua',       cost: 9e4, color: '#1fc8e3',
     desc: '+25% de experiencia.' },
-  { id: 'coffeepro', icon: '☕', name: 'Cafetera profesional', minOffice: 3, cost: 1.5e7,   color: '#ff8a1f',
+  { id: 'coffeepro', icon: '☕', name: 'Cafetera profesional', cost: 4e5, color: '#ff8a1f',
     desc: 'Tu café dura el doble y se recarga antes.' },
-  { id: 'aquarium',  icon: '🐠', name: 'Acuario',              minOffice: 4, cost: 4e8,   color: '#22b8d8',
+  { id: 'aquarium',  icon: '🐠', name: 'Acuario',              cost: 4e6, color: '#22b8d8',
     desc: 'Todo el dinero que ganas, un 25% más.' },
-  { id: 'trophy',    icon: '🏆', name: 'Vitrina de trofeos',   minOffice: 5, cost: 3e10,   color: '#ffb020',
+  { id: 'trophy',    icon: '🏆', name: 'Vitrina de trofeos',   cost: 6e7, color: '#ffb020',
     desc: 'Cada logro da un 3% de producción en vez de un 2%.' },
 ];
 const hasDecor = id => !!(S.decor && S.decor[id]);
@@ -31,7 +31,7 @@ const coffeeCooldown = () => hasDecor('coffeepro') ? 45000 : 75000;
 
 function buyDecor(id) {
   const d = DECOR.find(x => x.id === id);
-  if (!d || hasDecor(id) || S.office < d.minOffice) return;
+  if (!d || hasDecor(id)) return;
   const cost = decorCost(d);
   if (S.money < cost) return;
   S.money -= cost;
@@ -47,7 +47,7 @@ let decorSig = '';
 function renderDecor(force = false) {
   const list = $('#decor-list');
   if (!list) return;
-  const sig = decorKey() + '|' + S.office;
+  const sig = decorKey();
   if (force || sig !== decorSig || !list.children.length) {
     decorSig = sig;
     list.innerHTML = '';
@@ -56,7 +56,7 @@ function renderDecor(force = false) {
       b.dataset.id = d.id;
       b.style.setProperty('--c', d.color);
       b.innerHTML = pix(`<span class="w-fill"></span>
-        <span class="up-tag">${hasDecor(d.id) ? '✔ Instalado' : S.office < d.minOffice ? '🔒 ' + OFFICES[d.minOffice].name : 'Mobiliario'}</span>
+        <span class="up-tag">${hasDecor(d.id) ? '✔ Instalado' : 'Mobiliario'}</span>
         <span class="up-icon">${pixelIcon(d.icon)}</span>
         <span class="up-name">${d.name}</span>
         <span class="up-desc">${d.desc}</span>
@@ -68,16 +68,15 @@ function renderDecor(force = false) {
   }
   for (const b of list.children) {
     const d = DECOR.find(x => x.id === b.dataset.id);
-    const own = hasDecor(d.id), locked = S.office < d.minOffice;
+    const own = hasDecor(d.id);
     const cost = decorCost(d);
-    const can = !own && !locked && S.money >= cost;
+    const can = !own && S.money >= cost;
     b.disabled = !can;
     toggle(b, 'can', can);
     toggle(b, 'owned', own);
-    toggle(b, 'locked', locked);
     setText(b.querySelector('.up-cost'), own ? 'Instalado' : money(cost));
-    setText(b.querySelector('.up-eta'), own || locked ? '' : etaText(cost));
-    b.querySelector('.w-fill').style.height = own || locked ? '0' : Math.min(100, S.money / cost * 100).toFixed(1) + '%';
+    setText(b.querySelector('.up-eta'), own ? '' : etaText(cost));
+    b.querySelector('.w-fill').style.height = own ? '0' : Math.min(100, S.money / cost * 100).toFixed(1) + '%';
   }
 }
 

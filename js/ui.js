@@ -217,9 +217,8 @@ let treeTab = 'you';
 const isTeam = () => treeTab !== 'you';        // los dos árboles que se pagan con dinero
 const isBots = () => treeTab === 'bots';
 const treeList = () => isBots() ? BOTS : isTeam() ? TEAM : SKILLS;
-// las máquinas de zonas que aún no has abierto son un misterio
-const nodeKnown = s => s.tab === 'bots' ? hasUpg(s.id) || S.office >= s.min : s.tree || skillKnown(s);
-const nodeReqs = s => Array.isArray(s.req) ? s.req : (s.after ? [s.after] : []);
+// de dónde sale cada rama: en tu gato, del talento que hace falta; en los otros dos, del nodo de debajo
+const nodeReqs = s => s.tree ? (s.prev ? [s.prev] : []) : s.req;
 const lvlOf = id => isTeam() ? upgLvl(id) : sk(id);
 function teamState(u) {
   if (upgMaxed(u)) return 'maxed';
@@ -330,8 +329,6 @@ function setTreeTab(t) {
   skillSig = '';
   renderSkills();
   document.querySelectorAll('.tree-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tree === t));
-  $('#skills-btn').classList.toggle('active', skillsOpen() && t === 'you');
-  $('#team-btn').classList.toggle('active', skillsOpen() && t !== 'you');
   treeToRoot();
 }
 window.addEventListener('resize', () => { if (skillsOpen()) { buildSkillTree(); skillSig = ''; renderSkills(); } });
@@ -347,7 +344,6 @@ function treeBurst(s, g) {
 }
 
 let skillSig = '';
-const skillKnown = s => sk(s.id) > 0 || s.req.length === 0 || s.req.some(r => sk(r) > 0);
 // Ficha de tu gato: lo que ya has mejorado de tu personaje
 function playerSheet() {
   const row = (i, k, v) => `<div class="ps-row"><span>${i} ${k}</span><b>${v}</b></div>`;
@@ -387,7 +383,7 @@ function teamSheet() {
   return `<div class="psheet">
     <div class="ps-head"><img class="sprite" src="${workerPic('gato')}" alt=""><div><b>Tu equipo</b><small>${fmt(totalWorkers())} gatos · ${owned} / ${all} niveles</small></div></div>
     ${row('🐱', 'Producen', money(staffPTps() * valuePerPT()) + '/s')}
-    ${['speed', 'walk', ...(tiredOn() ? ['stamina', 'sleep', 'mood'] : []), ...['double', 'gold', 'sprint'].filter(k => teamSum(k))].map(k => { const [i, n, f, v] = TEAM_STATS[k]; return row(i, n, v(f())); }).join('')}
+    ${['speed', 'walk', 'stamina', 'sleep', 'mood', ...['double', 'gold', 'sprint'].filter(k => teamSum(k))].map(k => { const [i, n, f, v] = TEAM_STATS[k]; return row(i, n, v(f())); }).join('')}
   </div>`;
 }
 // Ficha de las máquinas: cuánto rato trabajan y descansan tus gatos
@@ -395,7 +391,8 @@ function botSheet() {
   const row = (i, k, v) => `<div class="ps-row"><span>${i} ${k}</span><b>${v}</b></div>`;
   return `<div class="psheet">
     <div class="ps-head">${spriteImg('camarero')}<div><b>Tus máquinas</b><small>${BOTS.filter(u => hasUpg(u.id)).length} / ${BOTS.length} compradas</small></div></div>
-    ${tiredOn() ? row('💼', 'Trabajan', Math.round(workSecs()) + ' s') + row('😴', 'Descansan', Math.round(restSecs()) + ' s') + row('😺', 'Ánimo', 'x' + fmt(mood(), 2)) + '<small>Con más ánimo, rinden más.</small>' : ''}
+    ${row('💼', 'Trabajan', Math.round(workSecs()) + ' s') + row('😴', 'Descansan', Math.round(restSecs()) + ' s') + row('😺', 'Ánimo', 'x' + fmt(mood(), 2))}
+    ${machineCount() < MACHINE_COST.length ? row('🛒', 'Próxima máquina', money(machineCost())) : ''}
     ${row('📄', 'Papeles', 'x' + fmt(paperAuto(), 1))}
   </div>`;
 }
@@ -413,20 +410,16 @@ function bestBuy(list) {
 }
 
 function renderSkills() {
-  // contadores de los dos botones (siempre, aunque el árbol esté cerrado)
+  // contador del botón (siempre, aunque los árboles estén cerrados)
   let affS = 0, affT = 0, affB = 0;
   for (const s of SKILLS) if (skillState(s) === 'affordable') affS++;
   for (const u of TEAM) if (teamState(u) === 'affordable') affT++;
   for (const u of BOTS) if (teamState(u) === 'affordable') affB++;
   const bs = $('#badge-skills');
-  toggle(bs, 'hidden', affS === 0);
-  setText(bs, String(S.sp));
-  const bt = $('#badge-team');
-  toggle(bt, 'hidden', affT + affB === 0);
-  setText(bt, String(affT + affB));
-  const botTab = $('[data-tree=bots]');
-  toggle(botTab, 'hidden', S.office < 1);
-  toggle(botTab, 'has', affB > 0);
+  toggle(bs, 'hidden', affS + affT + affB === 0);
+  setText(bs, String(affS + affT + affB));
+  toggle($('[data-tree=you]'), 'has', affS > 0);
+  toggle($('[data-tree=bots]'), 'has', affB > 0);
   toggle($('[data-tree=team]'), 'has', affT > 0);
   setHTML($('#drawer-sp'), isTeam() ? `💰 <b>${money(S.money)}</b>` : `🐾 <b>${S.sp}</b> punto${S.sp === 1 ? '' : 's'} de talento`);
   if (!skillsOpen()) return;
@@ -442,15 +435,15 @@ function renderSkills() {
     if (!n) continue;
     const st = nodeState(s);
     const lvl = lvlOf(s.id);
-    const known = nodeKnown(s);
-    const cls = 'tnode ' + n.dataset.kind + ' ' + st + (lvl > 0 ? ' owned' : '') + (selectedSkill === s.id ? ' selected' : '') + (known ? '' : ' fog') + (top === s ? ' best' : '');
+    const cls = 'tnode ' + n.dataset.kind + ' ' + st + (lvl > 0 ? ' owned' : '') + (selectedSkill === s.id ? ' selected' : '') + (top === s ? ' best' : '');
     if (n.className.replace(' burst', '') !== cls) n.className = cls + (n.classList.contains('burst') ? ' burst' : '');
-    setText(n.querySelector('.tn-lvl'), s.tree ? (lvl >= s.max ? (s.max > 1 ? '⭐ MÁX' : '✓') : known ? money(upgradeCost(s)) : '🔒') : known ? `${lvl}/${s.max}` : '?');
-    setText(n.querySelector('.tn-name'), known ? s.name : '???');
-    setText(n.querySelector('.tn-desc'), known ? (s.tree && s.max > 1 ? `Nv ${lvl}/${s.max} · ` : '') + shortOf(s) : s.tree ? OFFICES[s.min].name : '');
+    setText(n.querySelector('.tn-lvl'), s.tree ? (lvl >= s.max ? (s.max > 1 ? '⭐ MÁX' : '✓') : money(upgradeCost(s))) : `${lvl}/${s.max}`);
+    setText(n.querySelector('.tn-name'), s.name);
+    setText(n.querySelector('.tn-desc'), (s.tree && s.max > 1 ? `Nv ${lvl}/${s.max} · ` : '') + shortOf(s));
   }
   for (const p of $('#skill-lines').querySelectorAll('path')) {
-    const active = p.dataset.from ? lvlOf(p.dataset.from) > 0 : true;
+    const to = list.find(x => x.id === p.dataset.to);
+    const active = to.tree ? !to.after || hasUpg(to.after) : p.dataset.from ? lvlOf(p.dataset.from) > 0 : true;
     const done = active && lvlOf(p.dataset.to) > 0;
     p.setAttribute('class', p.getAttribute('class').replace(/ (active|done)/g, '') + (done ? ' done' : active ? ' active' : ''));
   }
@@ -469,26 +462,18 @@ function renderSkills() {
     d.innerHTML = isTeam()
       ? pix(`<div class="ti-head">${isBots() ? 'Máquinas' : 'Tu equipo'}</div>
         ${isBots() ? botSheet() : teamSheet()}
-        <p>${isBots() ? 'Hacen tareas por ti y cuidan de tus gatos.' : 'Cada mejora cambia algo de <b>todos tus gatos</b>.'} Puedes subir cada una <b>varios niveles</b>.</p>
-        ${isBots() && S.office < 7 ? '<p class="muted">Amplía la oficina para descubrir más.</p>' : ''}
+        <p>${isBots() ? 'Hacen tareas por ti y cuidan de tus gatos. <b>Todas cuestan lo mismo</b>, y cada una que compras encarece la siguiente: tú eliges el orden.' : 'Cada mejora cambia algo de <b>todos tus gatos</b>. Compra en el orden que quieras: el primer nivel de cada una es barato.'}</p>
         ${affordable ? `<p class="sd-hint">✨ ¡Puedes comprar ${affordable}!${top ? ' 👍 = la que más te da ahora' : ''}</p>` : ''}`)
       : pix(`<div class="ti-head">Tu gato</div>
         ${playerSheet()}
         <p>Cada nivel te da <b>1 punto</b> para mejorar a tu gato.</p>
-        <p class="muted">Los <b>?</b> se descubren al aprender los de abajo.</p>
+        <p class="muted">Sube por la rama que quieras.</p>
         ${affordable ? `<p class="sd-hint">✨ ¡Puedes aprender ${affordable}!${top ? ' 👍 = la que más dinero te da ahora' : ''}</p>` : ''}`);
     return;
   }
   const s = list.find(x => x.id === selectedSkill);
   if (!s) { selectedSkill = null; skillSig = ''; return; }
   if (s.tree) { renderTeamDetail(d, s); return; }
-  if (!skillKnown(s)) {
-    d.innerHTML = pix(`<div class="ti-head">Info de talento</div>
-      <div class="ti-pic fog" style="--bc:${branchColor(s)}">?</div>
-      <div class="ti-name">???</div>
-      <p class="ti-desc muted">Aprende los talentos que llevan hasta aquí para descubrir qué es.</p>`);
-    return;
-  }
   const st = skillState(s);
   const reqNames = s.req.map(r => SKILLS.find(x => x.id === r).name).join(' y ');
   let btnTxt = 'Mejorar';
@@ -516,20 +501,13 @@ function renderSkills() {
   $('#learn-btn').addEventListener('click', () => learnSkill(s.id));
 }
 function renderTeamDetail(d, u) {
-  if (!nodeKnown(u)) {
-    d.innerHTML = pix(`<div class="ti-head">Máquina secreta</div>
-      <div class="ti-pic fog" style="--bc:${branchColor(u)}">?</div>
-      <div class="ti-name">???</div>
-      <p class="ti-desc">Abre <b>${OFFICES[u.min].emoji} ${OFFICES[u.min].name}</b> para descubrirla.</p>`);
-    return;
-  }
   const st = teamState(u), cost = upgradeCost(u);
   const lvl = upgLvl(u.id);
   let btn = lvl ? 'Subir a nivel ' + (lvl + 1) : 'Comprar';
   if (st === 'maxed') btn = u.max > 1 ? '⭐ Nivel máximo' : '✅ Comprada';
   else if (st === 'locked') btn = '🔒 Bloqueada';
   else if (st === 'available') btn = `Te faltan ${money(cost - S.money)}`;
-  const lock = u.after && !hasUpg(u.after) ? `Primero: ${UPGRADES.find(x => x.id === u.after).name}` : (!u.req(S) ? `Antes: ${u.reqText}` : '');
+  const lock = u.after && !hasUpg(u.after) ? `Primero: ${UPGRADES.find(x => x.id === u.after).name}` : '';
   const up = s2 => { s2.upgrades[u.id] = lvl + 1; }, T = TEAM_STATS[u.type];
   const g = st !== 'maxed' ? gainText(mps(), preview(up)) : '';
   const stat = T ? `<div class="sd-effects"><div class="sd-row"><span>${T[0]} ${T[1]}</span><span>${st === 'maxed' ? `<b>${T[3](T[2]())}</b>` : `<s>${T[3](T[2]())}</s> → <b>${T[3](preview(up, T[2]))}</b>`}</span></div></div>` : '';
@@ -606,13 +584,14 @@ function renderTop() {
     $('#goal-fill').style.width = Math.min(100, S.money / MEGACORP_PRICE * 100).toFixed(1) + '%';
     toggle($('#goal-fill').parentNode, 'ready', S.money >= MEGACORP_PRICE);
   } else if (nxt) {
-    const c = officeCost(S.office + 1);
-    setHTML($('#goal-text'), S.money >= c ? `🧱 Ampliar: ${nxt.name}` : `🧱 ${nxt.name}: ${money(S.money)} / ${money(c)}`);
+    const c = officeCost(S.office + 1), soon = (c - S.money) / Math.max(1e-9, ptps * vpt) < 60;   // a menos de un minuto, mejor ahorrar
+    setHTML($('#goal-text'), S.money >= c ? `🧱 Ampliar: ${nxt.name}` : soon ? `🧱 Ahorra: amplías ${etaText(c)}` : `🧱 ${nxt.name}: ${money(S.money)} / ${money(c)}`);
     $('#goal-fill').style.width = Math.min(100, S.money / c * 100).toFixed(1) + '%';
     toggle($('#goal-fill').parentNode, 'ready', S.money >= c);
-    toggle($('#goal'), 'go', S.money >= c && isUnlocked('office'));
+    toggle($('#goal'), 'go', S.money >= c);
+    toggle($('#badge-office'), 'hidden', S.money < c);
   } else { setHTML($('#goal-text'), '🏆 ¡Oficina completa!'); $('#goal-fill').style.width = '100%'; }
-  if (!nxt) toggle($('#goal'), 'go', false);
+  if (!nxt) { toggle($('#goal'), 'go', false); toggle($('#badge-office'), 'hidden', true); }
   setText($('#level'), String(S.level));
   setText($('#sp'), String(S.sp));
   const need = xpNeeded(S.level);
@@ -633,8 +612,7 @@ function toggleSkills(force, tab) {
   if (switching && open) setTreeTab(tab);
   if (open === skillsOpen()) return;
   $('#skills-drawer').classList.toggle('hidden', !open);
-  $('#skills-btn').classList.toggle('active', open && treeTab === 'you');
-  $('#team-btn').classList.toggle('active', open && isTeam());
+  $('#skills-btn').classList.toggle('active', open);
   sfx('soft');
   world.keys = {};
   if (open) {
@@ -690,12 +668,10 @@ function bindUI() {
 
   // el objetivo de arriba también es un botón: amplía si te llega o te enseña la ficha
   $('#goal').addEventListener('click', () => {
-    if (!isUnlocked('office')) return;
     if ($('#goal').classList.contains('go')) moveOffice(S.office + 1);
     else { setSide(true); $('[data-tab=office]').click(); }
   });
-  $('#skills-btn').addEventListener('click', () => toggleSkills(undefined, 'you'));
-  $('#team-btn').addEventListener('click', () => toggleSkills(undefined, 'team'));
+  $('#skills-btn').addEventListener('click', () => toggleSkills());
   document.querySelectorAll('.tree-tabs button').forEach(b => b.addEventListener('click', () => { setTreeTab(b.dataset.tree); sfx('soft'); }));
   $('#skills-close').addEventListener('click', () => toggleSkills(false));
   $('#skills-drawer').addEventListener('click', e => { if (e.target.id === 'skills-drawer') toggleSkills(false); });

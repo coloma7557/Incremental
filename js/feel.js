@@ -96,7 +96,7 @@ ACHIEVEMENTS.push(
 // ---------- Carga de trabajo: ¿caos o máquina bien engrasada? ----------
 function renderLoad() {
   const box = $('#load');
-  const show = S.office > 0 || (S.stats.papers || 0) > 0 || world.papers.length > 0;
+  const show = S.office > 0 || totalWorkers() > 0 || (S.stats.papers || 0) > 0 || world.papers.length > 0;
   toggle(box, 'hidden', !show);
   if (!show) return;
   const t = pendingTasks(), n = t.papers + t.helps + t.jam * 2, slow = Math.round((1 - officeFlow()) * 100);

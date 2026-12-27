@@ -45,7 +45,7 @@ const world = {
   door: { tx: 0, ty: 0 }, coffeeUntil: 0, hidden: 0, time: 0,
   bar: 0, deskOn: false, pushUntil: 0, pushReady: 0,          // ciclo de tu mesa y acelerón
   vac: null, boss: null, sucked: [], coins: [], decorFx: {},
-  nextHelp: 0, nextTrip: 0, nextPaper: 0, nextJam: 0, staticLayer: null,
+  nextHelp: 0, nextPaper: 0, nextJam: 0, staticLayer: null,
 };
 let wctx = null, wcanvas = null;
 
@@ -669,9 +669,8 @@ function updateBoss(dt) {
 function updateTasks(dt, now) {
   if (!world.nextPaper) world.nextPaper = now + 5000;
   if (now >= world.nextPaper) dropPaper(now);
-  // la impresora empieza a dar guerra con la primera ampliación
-  if (S.office >= 1 && !world.printer.jam) {
-    if (!world.nextJam) world.nextJam = now + 35000;
+  if (!world.printer.jam) {
+    if (!world.nextJam) world.nextJam = now + 60000;
     else if (now >= world.nextJam) jamPrinter();
   }
   if (autoOn('print') && world.printer.jam) { world.printer.arm = (world.printer.arm || 0) + dt; if (world.printer.arm >= 1.8) fixPrinter(true); }
@@ -785,22 +784,22 @@ function onKey(e, down) {
     world.keys = {};
     return;
   }
-  if (down && (k === 'h' || (k === 'j' && isUnlocked('staff')) || (k === 'k' && S.office >= 1) || (k === 'escape' && skillsOpen()))) {
+  if (down && (k === 'h' || (k === 'escape' && skillsOpen()))) {
     e.preventDefault();
-    if (!e.repeat) toggleSkills(k === 'escape' ? false : undefined, k === 'j' ? 'team' : k === 'k' ? 'bots' : 'you');
+    if (!e.repeat) toggleSkills(k === 'escape' ? false : undefined);
     return;
   }
   if (down && k === 'escape' && !e.repeat) { e.preventDefault(); showMenu('main'); return; } // menú de pausa
   if (skillsOpen()) { world.keys = {}; return; } // con el árbol abierto no te mueves
   const p0 = world.player;
   // sentado en tu mesa, cualquier tecla da un acelerón al ciclo (menos E y las flechas, que te levantan)
-  if (p0.seated && !e.ctrlKey && !e.metaKey && !e.altKey && k !== 'e' && k !== 'h' && k !== 'j' && k !== 'k' && (k.length === 1 || k === 'enter' || k === 'backspace')) {
+  if (p0.seated && !e.ctrlKey && !e.metaKey && !e.altKey && k !== 'e' && k !== 'h' && (k.length === 1 || k === 'enter' || k === 'backspace')) {
     e.preventDefault();
     if (down && !e.repeat) pushWork();
     return;
   }
   if (down && !e.repeat && /^[1-8]$/.test(k)) { // atajos de pestañas
-    const tabBtn = document.querySelectorAll('#tabs button:not(.lockhide)')[+k - 1];
+    const tabBtn = document.querySelectorAll('#tabs button')[+k - 1];
     if (tabBtn) tabBtn.click();
     return;
   }
@@ -895,24 +894,7 @@ function moveNpc(n, dt, speed = NPC_SPEED) {
 }
 
 // recién descansado y con hierba gatera: va el doble de rápido un rato
-const sprinting = n => tiredOn() && n.state === 'sit' && !n.help && !n.doze && n.energy > 1 - sprintPart();
-function sendForCoffee(n) {
-  const d = world.desks[n.slot];
-  const route = bfs(d.x, d.cy + 1, world.coffee.tx, 2);
-  if (!route) return;
-  const go = [tileCenter(d.x, d.cy + 1)].concat(route.map(t => tileCenter(t.tx, t.ty)));
-  const back = go.slice(0, -1).reverse().concat([seatPoint(d)]);
-  n.state = 'walk';
-  n.path = go;
-  n.onArrive = () => {
-    n.state = 'wait'; n.dir = 'up';
-    n.waitUntil = Date.now() + 2500;
-    n.after = () => {
-      n.state = 'walk'; n.path = back;
-      n.onArrive = () => { n.state = 'sit'; n.dir = 'up'; };
-    };
-  };
-}
+const sprinting = n => n.state === 'sit' && !n.help && !n.doze && n.energy > 1 - sprintPart();
 
 function updateWorld(dt) {
   world.time += dt;
@@ -926,12 +908,11 @@ function updateWorld(dt) {
     updateTired(n, dt);
     if (n.treatT > 0) n.treatT -= dt;
     if (n.path) {
-      moveNpc(n, dt, (n.spot || tiredOn() ? 58 : NPC_SPEED) * walkSpeed());
+      moveNpc(n, dt, 58 * walkSpeed());
       // ordenados: recogen los papeles que se cruzan
       const reach = tidyReach();
       if (reach) for (const pa of world.papers.slice()) if (Math.hypot(pa.x - n.x, pa.y - n.y) < reach) { takePaper(pa, true); n.thanks = 0.6; }
     }
-    else if (n.state === 'wait' && now >= n.waitUntil) { const a = n.after; n.after = null; if (a) a(); }
     else n.animT += dt * (n.state === 'sit' ? typeRate * (sprinting(n) ? 1.8 : 1) : 1);
     if (n.fx > 0) n.fx = Math.max(0, n.fx - dt);
     if (n.thanks > 0) n.thanks -= dt;
@@ -975,22 +956,15 @@ function updateWorld(dt) {
   world.canHire = !!quickHireTarget();
   world.coins = world.coins.filter(c => c.life > 0).slice(-40);
 
-  // un gato tiene una duda o, desde la Zona de descanso, hambre
+  // un gato tiene una duda o hambre
   if (now >= world.nextHelp) {
     world.nextHelp = now + (14 + Math.random() * 22) * 1000 * (hasDecor('sofa') ? 1.65 : 1);
     const pool = world.npcs.filter(n => n.state === 'sit' && !n.help && !n.doze);
     if (pool.length) {
       const n = pool[(Math.random() * pool.length) | 0];
-      n.help = tiredOn() && Math.random() < 0.5 ? 'food' : 'duda';
+      n.help = Math.random() < 0.5 ? 'food' : 'duda';
       n.helpUntil = now + 30000;
     }
-  }
-  // alguien va a por café (hasta que haya zona de descanso)
-  if (now >= world.nextTrip && !tiredOn()) {
-    world.nextTrip = now + (4 + Math.random() * 8) * 1000;
-    const walking = world.npcs.filter(n => n.state !== 'sit').length;
-    const pool = world.npcs.filter(n => n.state === 'sit' && !n.help);
-    if (walking < 3 && pool.length) sendForCoffee(pool[(Math.random() * pool.length) | 0]);
   }
 }
 
@@ -1245,6 +1219,7 @@ function renderWorld() {
   drawDrone();
   drawReveal();
   drawDeskBar(autoOn('type'));
+  drawTip();
   drawSparks();
   for (const b of world.balls || []) { blob(g, b.x, b.y, 1.6, 1.6, '#ffffff'); g.strokeStyle = 'rgba(42,31,61,.4)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(b.x - 0.8, b.y - 0.3); g.lineTo(b.x + 0.6, b.y + 0.5); g.stroke(); }
 
@@ -1390,13 +1365,11 @@ function advice() {
   if (now - adviceAt < 1000 && now >= adviceAt) return adviceNow;
   adviceAt = now;
   const cheap = list => list.some(u => upgOpen(u) && upgradeCost(u) <= S.money * 0.6);
-  const staff = isUnlocked('staff'), next = OFFICES[S.office + 1];
   const all = [
-    ['zona', next && isUnlocked('office') && S.money >= officeCost(S.office + 1), next && `🧱 Ya puedes ampliar: ${next.name}`, () => moveOffice(S.office + 1)],
-    ['puntos', isUnlocked('skills') && SKILLS.some(s => skillState(s) === 'affordable'), `⭐ Tienes ${S.sp} punto${S.sp === 1 ? '' : 's'} para mejorar a tu gato`, () => toggleSkills(true, 'you')],
-    ['gato', staff && freeDesks() > 0 && workerCost(WORKERS[0]) <= S.money, '🐱 Puedes contratar otro gato', () => hire('gato')],
-    ['equipo', staff && cheap(TEAM), '😺 Puedes mejorar a tus gatos', () => toggleSkills(true, 'team')],
-    ['bots', staff && S.office > 0 && cheap(BOTS), '🤖 Puedes mejorar tus máquinas', () => toggleSkills(true, 'bots')],
+    ['puntos', SKILLS.some(s => skillState(s) === 'affordable'), `⭐ Tienes ${S.sp} punto${S.sp === 1 ? '' : 's'} para mejorar a tu gato`, () => toggleSkills(true, 'you')],
+    ['gato', freeDesks() > 0 && workerCost(WORKERS[0]) <= S.money, '🐱 Puedes contratar otro gato', () => hire('gato')],
+    ['equipo', cheap(TEAM), '😺 Puedes mejorar a tus gatos', () => toggleSkills(true, 'team')],
+    ['bots', cheap(BOTS), '🤖 Puedes comprar algo para tus máquinas', () => toggleSkills(true, 'bots')],
   ];
   adviceNow = null;
   for (const [k, ok, txt, act] of all) {
@@ -1406,23 +1379,69 @@ function advice() {
   }
   return adviceNow;
 }
+const hungryCat = () => world.npcs.find(n => n.help === 'food' && n.state === 'sit');
+const goHelp = n => { const d = world.desks[n.slot]; if (d) goTo(d.x, d.cy + 1, () => { if (n.help) helpNpc(n); }); };
+const nextZone = () => { const o = OFFICES[S.office + 1]; return o && S.money >= officeCost(S.office + 1) ? o : null; };
+
+// ---------- Tutorial ----------
+// Una frase la primera vez que pasa cada cosa, con una flecha que la señala. Nunca para el juego ni se repite.
+// when: devuelve qué señalar (o algo verdadero) · act: lo que hace al tocar el aviso
+const TIP_SECS = 7, TIP_GAP = 5;
+const TIPS = {
+  hire: { txt: '🐱 ¡Contrata a tu primer gato! Trabaja solo', when: () => !totalWorkers() && quickHireTarget() && deskPoint(1), act: () => hire('gato') },
+  paper: { txt: '📄 Recoge los papeles pasando por encima: si se acumulan, frenan la oficina', when: () => world.papers[0], act: p => { const t = tileOf(p); goTo(t.tx, t.ty, null); } },
+  food: { txt: '🐟 Tiene hambre y ha parado: llévale comida', when: hungryCat, act: goHelp },
+  duda: { txt: '❓ Tiene una duda y ha parado: ve a ayudarle', when: () => world.npcs.find(n => n.help === 'duda' && n.state === 'sit'), act: goHelp },
+  rest: { txt: '😴 Está cansado: descansa y vuelve él solo', when: () => world.npcs.find(n => n.state === 'rest' || n.doze) },
+  jam: { txt: '🖨️ Impresora atascada: arréglala, que frena la oficina', when: () => world.printer.jam && { x: world.printer.tx * TILE + 8, y: 2 * TILE + 8 }, act: () => goTo(world.printer.tx, 2, fixPrinter) },
+  tree: { txt: '🌳 Aquí mejoras a tus gatos y compras máquinas que hacen tareas por ti', when: () => totalWorkers() > 0 && TEAM.some(u => teamState(u) === 'affordable'), act: () => toggleSkills(true, 'team') },
+  zona: { txt: '🧱 ¡Amplía! Más mesas y tus gatos producen mucho más', when: nextZone, act: () => moveOffice(S.office + 1) },
+};
+const deskPoint = i => { const d = world.desks[i]; return d && { x: d.x * TILE + 8, y: d.cy * TILE + 8 }; };
+function updateTip() {
+  const t = world.tip;
+  if (t && (world.time > t.until || !TIPS[t.id].when())) { world.tip = null; world.tipNext = world.time + TIP_GAP; }
+  if (world.tip || storyBusy() || skillsOpen() || world.time < (world.tipNext || 0)) return;
+  if (!S.tips) S.tips = {};
+  for (const id of TIP_IDS) {
+    if (S.tips[id]) continue;
+    const at = TIPS[id].when();
+    if (!at) continue;
+    S.tips[id] = true;
+    world.tip = { id, at, until: world.time + TIP_SECS };
+    sfx('soft');
+    return;
+  }
+}
+// flecha que bota encima de lo que explica el aviso
+function drawTip() {
+  const at = world.tip && world.tip.at;
+  if (!at || at.x === undefined) return;
+  drawArrowDown(at.x, at.y - (at.help ? 47 : 32) + Math.sin(world.time * 7) * 2, '#ffd23f');
+}
 function updatePrompt() {
+  updateTip();
   const p = world.player;
   const f = !p.seated && world.focus;
   const K = IS_TOUCH ? '👆' : '[E]';
   const todo = pendingTasks();
-  let txt = '', alert = false;
-  if (f && f.id !== 'desk') txt = `${K} ${f.label}`;
+  let txt = '', alert = false, act = null;
+  const tip = world.tip && TIPS[world.tip.id], zone = nextZone();
+  if (tip) { txt = tip.txt; act = tip.act ? () => { const at = world.tip && world.tip.at; world.tip = null; world.tipNext = world.time + TIP_GAP; tip.act(at); } : null; }
+  else if (f && f.id !== 'desk') txt = `${K} ${f.label}`;
   else if (todo.jam && !autoOn('print')) { txt = '🖨️ ¡Impresora atascada! Todo va un 20% más lento · toca aquí para ir'; alert = true; }
   else if (todo.papers >= 6 && !autoOn('papers')) { txt = `📄 ${todo.papers} papeles por el suelo frenan la oficina: pásales por encima`; alert = true; }
+  else if (zone) { txt = `🧱 Te conviene ampliar: tus gatos producirán x${zone.boost} · toca aquí`; act = () => moveOffice(S.office + 1); }
   else if (f) txt = `${K} ${f.label}`;
-  else if (p.seated && (S.stats.pushes || 0) >= 6 && advice()) txt = advice().txt + ' · toca aquí';
+  else if (p.seated && (S.stats.pushes || 0) >= 6 && advice()) { txt = advice().txt + ' · toca aquí'; act = advice().act; }
   else if (p.seated) txt = (S.stats.pushes || 0) < 6 ? (IS_TOUCH ? '⚡ La barra factura sola · toca tu mesa para un acelerón' : '⚡ La barra factura sola · pulsa una tecla para un acelerón · [E] levantarte') : '';
   else txt = autoOn('type') ? '' : 'Tu mesa está parada: vuelve a la dorada para facturar · toca aquí para ir';
   const pr = $('#prompt');
-  world.promptAct = txt.endsWith('· toca aquí') ? advice().act : null;
+  world.promptAct = act;
   setHTML(pr, txt);
   toggle(pr, 'alert', alert);
+  toggle(pr, 'tip', !!tip);
+  toggle(pr, 'grow', !tip && !!zone && txt.startsWith('🧱'));
 }
 
 function initWorld() {
@@ -1431,7 +1450,6 @@ function initWorld() {
   fitView();
   const now = Date.now();
   world.nextHelp = now + 20000;
-  world.nextTrip = now + 5000;
   syncWorld();
   wcanvas.addEventListener('pointerdown', onPointerDown);
   wcanvas.addEventListener('pointermove', onPointerMove);
@@ -1488,6 +1506,6 @@ function setZoom(z, a) {
 // ---------- Contratación rápida ----------
 // ¿puedes contratar ahora mismo? (hay mesa libre y dinero)
 function quickHireTarget() {
-  if (freeDesks() <= 0 || storyBusy() || !isUnlocked('staff')) return null;
+  if (freeDesks() <= 0 || storyBusy()) return null;
   return workerCost(WORKERS[0]) <= S.money ? WORKERS[0] : null;
 }

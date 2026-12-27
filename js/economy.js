@@ -41,7 +41,7 @@ function defaultState() {
     skills: {},
     achievements: {},
     decor: {},
-    unlocked: {},
+    tips: {},        // avisos de primera vez que ya se han visto
     story: { chapter: 0, started: false, ended: false, ending: null, v: 3 },
     muted: false,
     stats: {
@@ -52,6 +52,7 @@ function defaultState() {
   };
 }
 
+const TIP_IDS = ['hire', 'paper', 'food', 'duda', 'rest', 'jam', 'tree', 'zona'];
 let S = defaultState();
 let officeDirty = true;
 
@@ -138,20 +139,19 @@ const teamMul = t => TEAM.reduce((m, u) => u.type === t ? m * upgPow(u) : m, 1);
 const teamSum = t => TEAM.reduce((n, u) => u.type === t ? n + u.value * upgLvl(u.id) : n, 0);
 
 // ---------- Cansancio ----------
-// Desde la Zona de descanso, cada gato trabaja un rato, se cansa y va a descansar. Lo que producen es la media:
+// Desde el primer día, cada gato trabaja un rato, se cansa y va a descansar. Lo que producen es la media:
 // el tiempo que pasan trabajando. (En la oficina se les ve ir y volver con esos mismos tiempos.)
-const TIRED_FROM = 2, WORK_SECS = 50, REST_SECS = 30;
-const WALK_SECS = 12, COFFEE_EVERY = 18;   // ir y volver andando · antes de la Zona de descanso, cada cuánto van a por café
-const tiredOn = () => S.office >= TIRED_FROM;
+const WORK_SECS = 50, REST_SECS = 30;
+const WALK_SECS = 12;   // ir y volver andando
 const workSecs = () => WORK_SECS * botMul('work') * teamMul('stamina');
 const restSecs = () => REST_SECS * botMul('rest') * teamMul('sleep');
 const walkSpeed = () => teamMul('walk');
 const walkSecs = () => WALK_SECS / walkSpeed();
-const workShare = () => { const w = tiredOn() ? workSecs() : COFFEE_EVERY; return w / (w + walkSecs() + (tiredOn() ? restSecs() : 0)); };
+const workShare = () => workSecs() / (workSecs() + walkSecs() + restSecs());
 
 // Ánimo: cuanto más aguantan y menos les cuesta descansar, mejor rinden. No tiene tope.
 const MOOD_POW = 0.6;
-const mood = () => tiredOn() ? Math.pow(workSecs() / restSecs() / (WORK_SECS / REST_SECS), MOOD_POW) * teamMul('mood') : 1;
+const mood = () => Math.pow(workSecs() / restSecs() / (WORK_SECS / REST_SECS), MOOD_POW) * teamMul('mood');
 
 // ---------- Cómo trabajan los gatos ----------
 // Cada gato entrega un encargo cada orderSecs(). Lo que producen es la media de todo lo de abajo.
@@ -298,9 +298,15 @@ function hireDiscount() { return UPGRADES.reduce((m, u) => u.type === 'hire' ? m
 // ---------- Costes ----------
 function workerCost(w) { return w.cost * Math.pow(w.growth, hiredOf(w.id)) * hireDiscount(); }
 function freeDesks() { return Math.max(0, capacity() - totalWorkers()); }
-function upgradeCost(u) { return u.cost * Math.pow(u.grow, upgLvl(u.id)) * costDiscount(); }   // la del siguiente nivel
+// la del siguiente nivel; el primero de cada máquina depende de cuántas máquinas tengas ya
+const machineCount = () => BOTS.reduce((n, b) => n + (b.machine && hasUpg(b.id) ? 1 : 0), 0);
+const machineCost = () => MACHINE_COST[Math.min(machineCount(), MACHINE_COST.length - 1)];
+function upgradeCost(u) {
+  const l = upgLvl(u.id);
+  return (u.machine ? l ? u.cost * Math.pow(u.grow, l - 1) : machineCost() : u.cost * Math.pow(u.grow, l)) * costDiscount();
+}
 const upgMaxed = u => upgLvl(u.id) >= u.max;
-const upgOpen = u => !upgMaxed(u) && u.req(S) && (!u.after || hasUpg(u.after));   // se puede comprar si llega el dinero
+const upgOpen = u => !upgMaxed(u) && (!u.after || hasUpg(u.after));   // se puede comprar si llega el dinero
 function officeCost(i) { return OFFICES[i].cost * costDiscount(); }
 
 function mergeState(data) {
@@ -309,7 +315,8 @@ function mergeState(data) {
   st.stats = Object.assign(defaultState().stats, data.stats || {});
   if (st.stats.zoneAt === undefined) st.stats.zoneAt = st.stats.playTime || 0;
   st.story = Object.assign(defaultState().story, data.story || {});
-  for (const k of ["workers", "hired", "upgrades", "skills", "achievements", "decor", "unlocked"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
+  for (const k of ["workers", "hired", "upgrades", "skills", "achievements", "decor"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
+  if (!data.tips) st.tips = Object.fromEntries(TIP_IDS.map(k => [k, true]));   // quien ya jugaba no necesita los avisos
   migrateCats(st, data);
   // antes las mejoras no tenían niveles: las que ya eran tuyas pasan a estar al máximo
   for (const u of UPGRADES) if (st.upgrades[u.id] === true) st.upgrades[u.id] = u.max;

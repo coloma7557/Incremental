@@ -99,6 +99,7 @@ function resetRuntime() {
   officeDirty = true;
   world.key = '';
   world.visitors = [];
+  world.tip = null; world.tipNext = 0;
   world.printer.jam = false; world.nextJam = 0; world.nextPaper = 0;
   world.bar = 0; world.pushUntil = 0; world.pushReady = 0;
   world.vac = null; world.boss = null; world.arcadeReadyAt = 0;
@@ -118,7 +119,6 @@ function resetRuntime() {
   $('#modal').classList.add('hidden');
   $('#toasts').innerHTML = '';
   $('#name-input').value = S.companyName;
-  checkUnlocks(true);
 }
 
 function newGame(name) {

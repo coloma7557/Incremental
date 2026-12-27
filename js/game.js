@@ -151,13 +151,12 @@ function learnSkill(id) {
   S.skills[id] = sk(id) + 1;
   sfx('level');
   if (id === 'd2') officeDirty = true;
-  // celebración: el nodo estalla y se descubren los siguientes
+  // celebración: el nodo estalla
   const node = skillNodes[id];
   if (node) { node.classList.remove('burst'); void node.offsetWidth; node.classList.add('burst'); setTimeout(() => node.classList.remove('burst'), 900); }
-  const revealed = SKILLS.filter(x => x.req.includes(id) && sk(id) === 1);
   const after = mps();
   const g = gainText(before, after);
-  toast(`${s.icon} ${s.name} (${sk(id)}/${s.max})${g ? ' · ' + g : ''}${revealed.length ? ` · 🔍 ¡${revealed.length} habilidad${revealed.length > 1 ? 'es' : ''} descubierta${revealed.length > 1 ? 's' : ''}!` : ''}`, 'level');
+  toast(`${s.icon} ${s.name} (${sk(id)}/${s.max})${g ? ' · ' + g : ''}`, 'level');
   if (after > before * 1.0001) gainPop(before, after);
   const box = $('#drawer-gain');
   if (box) {
@@ -213,8 +212,6 @@ function tick() {
 
   checkAchievements();
   autoTick(now);
-  checkUnlocks();
-  renderNextUnlock();
   storyTick();
   renderQuest();
   applyHints();
@@ -228,7 +225,6 @@ function tick() {
 function init() {
   pixelizeStatic(document.body);
   hasSave = load();
-  checkUnlocks(true);
   buildSkillTree();
   bindUI();
   initWorld();

@@ -33,7 +33,7 @@ const CHAPTERS = [
     intro: [
       say('gregorio', '¿Ideas propias? En MegaCorp no te pagamos por pensar. Estás DESPEDIDO.'),
       say('you', 'Pues montaré mi propia empresa. Empezando por este garaje.'),
-      say('narr', IS_TOUCH ? 'Toca tu mesa dorada para sentarte: la barra se llena y factura sola mientras estés allí. Recoge los papeles antes de que se amontonen.' : 'Ve a tu mesa dorada (clic o WASD): la barra se llena y factura sola mientras estés sentado. Recoge los papeles antes de que se amontonen.'),
+      say('narr', IS_TOUCH ? 'Toca tu mesa dorada para sentarte y ganar dinero.' : 'Siéntate en tu mesa dorada (clic o WASD) para ganar dinero.'),
     ],
   },
   ...OFFICES.map((_, i) => i).slice(1).map(i => ({

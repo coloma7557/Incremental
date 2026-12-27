@@ -8,7 +8,10 @@ HTML, CSS y JavaScript sin dependencias ni compilación: abre `index.html` en el
 
 - **Partida con final:** termina al comprar MegaCorp, entre media hora y hora y media según el jugador. Sin prestigio ni progreso en segundo plano.
 - **Una sola sala** con 8 zonas que se abren en orden.
-- **Tres árboles:** tu gato (puntos de nivel), tu equipo (cómo trabajan los gatos: rapidez, energía, encargos y equipo) y las máquinas. Los dos últimos se pagan con dinero, por niveles.
+- **Todo disponible desde el principio:** los gatos se cansan y pasan hambre desde el primer día, y todas las máquinas, mejoras y muebles están a la venta. El orden lo decide el jugador.
+- **Tres árboles en un solo botón** (🌳 o tecla H): tu gato (puntos de nivel), tu equipo (cómo trabajan los gatos: rapidez, energía, encargos y equipo) y las máquinas. Los dos últimos se pagan con dinero, por niveles.
+- **Todas las máquinas cuestan lo mismo**, y cada una que compras encarece la siguiente.
+- **Tutorial mínimo:** una frase la primera vez que pasa cada cosa (`TIPS` en `js/world.js`), sin ventanas ni pausas.
 - **De hacerlo tú a que se haga solo:** las máquinas van asumiendo tus tareas.
 
 ## Archivos
@@ -27,6 +30,6 @@ Los scripts se cargan en este orden (son globales, sin módulos):
 | `js/juice.js`, `js/feel.js` | Efectos, fiebre y celebraciones |
 | `js/extras.js` | Mobiliario y barra de avisos |
 | `js/game.js` | Compras, automatización, guardado y bucle principal |
-| `js/ui.js`, `js/progress.js`, `js/menu.js` | Interfaz, desbloqueos y menús |
+| `js/ui.js`, `js/progress.js`, `js/menu.js` | Interfaz, racha y menús |
 
 La partida se guarda en `localStorage` con la clave `oficina-incremental-save-v1`.

@@ -50,8 +50,7 @@
         <div class="lv-bar"><div class="xpfill" id="xp-fill"></div><span id="xp-text">0 / 25 XP</span></div>
         <span class="hidden" id="sp">0</span>
       </div>
-      <button class="glass icon-btn" id="skills-btn" title="Habilidades de tu gato (H)">🐾<span class="badge hidden" id="badge-skills"></span></button>
-      <button class="glass icon-btn" id="team-btn" title="Mejoras de tu equipo (J)">😺<span class="badge hidden" id="badge-team"></span></button>
+      <button class="glass icon-btn" id="skills-btn" title="Árboles de mejoras: tu gato, tu equipo y las máquinas (H)">🌳<span class="badge hidden" id="badge-skills"></span></button>
       <button class="glass icon-btn" id="mute-top" title="Sonido (M)">🔊</button>
       <button class="glass icon-btn" id="menu-btn" title="Ajustes y pausa (Esc)">⏸️</button>
     </div>
@@ -80,31 +79,19 @@
     <button class="side-toggle glass" id="side-toggle" title="Abrir o cerrar el panel"><span>›</span><i class="dot hidden" id="side-dot"></i></button>
     <nav class="tabs" id="tabs">
       <button data-tab="staff" class="active" style="--c:#2ec866" data-tip="Gatos">🐱<span class="badge hidden" id="badge-staff"></span></button>
-      <button data-tab="office" style="--c:#3d7bff" data-tip="Ampliar">🧱</button>
+      <button data-tab="office" style="--c:#3d7bff" data-tip="Ampliar">🧱<span class="badge hidden" id="badge-office">!</span></button>
       <button data-tab="decor" style="--c:#8b5cf6" data-tip="Mobiliario">🛋️</button>
       <button data-tab="achievements" style="--c:#ffd23f" data-tip="Logros">🏆</button>
       <button data-tab="stats" style="--c:#ff8a1f" data-tip="Datos">📊</button>
       <button data-tab="settings" style="--c:#8b9bb4" data-tip="Ajustes">⚙️</button>
     </nav>
 
-    <div class="unlock-next hidden" id="unlock-next"><span class="un-text"></span><div class="un-bar"><i></i></div></div>
-
     <div class="tab-scroll" id="tab-scroll">
-      <div class="tab-panel" id="tab-locked">
-        <div class="locked-hero">
-          <div class="lh-icon">🏚️</div>
-          <h3>Tu empresa eres tú… de momento</h3>
-          <p>Siéntate en tu <b>mesa dorada</b>: su barra se llena y factura sola mientras estés allí. Recoge los <b>papeles</b> del suelo antes de que se amontonen.</p>
-          <p class="tl-next">Lo siguiente que desbloquearás:</p>
-          <p class="tl-goal"></p>
-        </div>
-      </div>
-
       <div class="tab-panel active" id="tab-staff">
         <div class="panel-head">
           <span class="ph-title">🐱 Gatos <small class="desks" id="capacity">1 / 3 mesas</small></span>
         </div>
-        <p class="hint-line">Todos hacen el mismo trabajo y mejoran a la vez: en su árbol (tecla <b>J</b>) y al ampliar</p>
+        <p class="hint-line">Todos hacen el mismo trabajo y mejoran a la vez: en los árboles 🌳 (tecla <b>H</b>) y al ampliar</p>
         <div class="auto-bar hidden" id="auto-bar"></div>
         <div class="list" id="worker-list"></div>
       </div>
@@ -156,7 +143,7 @@
         <div class="tree-tabs">
           <button data-tree="you" class="active">🐾 Tu gato</button>
           <button data-tree="team">😺 Tu equipo</button>
-          <button data-tree="bots" class="hidden">🤖 Máquinas</button>
+          <button data-tree="bots">🤖 Máquinas</button>
         </div>
         <span class="win-info tpoints" id="drawer-sp"></span>
         <div class="tlevel" id="tree-level"></div>
@@ -227,15 +214,15 @@
             <li>🧹 <b>Recoge papeles</b>, <b>arregla la impresora</b> y ayuda a los gatos con <b>«?»</b>. Si se acumula, todo va más lento.</li>
             <li>🐱 <b>Contrata gatos</b>: trabajan solos y te dan dinero cada segundo. Todos rinden igual, pero cada uno tiene su propio aspecto.</li>
             <li>🧱 <b>Amplía la oficina</b>: pulsa 🧱 cuando tengas el dinero. Más mesas y gatos que producen mucho más.</li>
-            <li>😴 Más adelante tus gatos <b>se cansan</b> y van a descansar. Dales pescado 🐟 y vuelven al trabajo.</li>
-            <li>🤖 Compra <b>máquinas</b> (tecla <b>K</b>): hacen tus tareas y acortan los descansos.</li>
+            <li>😴 Tus gatos <b>se cansan</b> y van a descansar. Si tienen hambre dejan de trabajar: llévales pescado 🐟.</li>
+            <li>🤖 Las <b>máquinas</b> hacen tareas por ti. Todas cuestan lo mismo y cada una encarece la siguiente: <b>tú decides</b> qué automatizar primero.</li>
             <li>👑 La meta: completar la oficina y <b>comprar MegaCorp</b>.</li>
-            <li>⭐ Al subir de nivel ganas puntos para mejorar a <b>tu gato</b> (tecla <b>H</b>). Con dinero mejoras a <b>todos tus gatos</b> a la vez (tecla <b>J</b>). Casi todo tiene varios niveles, y 👍 marca la mejor compra.</li>
+            <li>🌳 En los <b>árboles</b> (tecla <b>H</b>) están todas las mejoras: tu gato (con puntos de nivel), tu equipo y las máquinas (con dinero). 👍 marca la mejor compra.</li>
           </ul>
           <div class="m-keys">
             <span><b>WASD / flechas</b> moverte</span><span><b>Clic</b> ir a un sitio</span>
             <span><b>E</b> usar / levantarte</span><span><b>Cualquier tecla</b> acelerón</span>
-            <span><b>H</b> tu gato · <b>J</b> equipo · <b>K</b> máquinas</span>
+            <span><b>H</b> árboles de mejoras</span>
             <span><b>Esc</b> menú</span>
           </div>
           <button class="mbtn gray" data-back>↩️ Volver</button>

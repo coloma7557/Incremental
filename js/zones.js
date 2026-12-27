@@ -12,7 +12,7 @@ const ZW = 8, ZH = 7;
 const ROW4 = [[1, 1], [3, 1], [5, 1], [7, 1]], ROW3 = ROW4.slice(0, 3);
 const lie = (kind, xs, y) => xs.map(x => ({ kind, at: [x, y], from: [x, y - 1], dir: 'down' }));
 const ZONES = [
-  { c: 0, r: 0, desks: [[1, 1], [3, 1], [1, 4], [3, 4]], spots: [], solid: [], decor: { plant: [5, 5], radio: [7, 5] } },
+  { c: 0, r: 0, desks: [[1, 1], [3, 1], [1, 4], [3, 4]], spots: [...lie('puff', [5, 7], 3), ...lie('bowl', [6], 3)], solid: [], decor: { plant: [5, 5], radio: [7, 5] } },
   { c: 1, r: 0, desks: ROW3, spots: [], solid: [[7, 1], [4, 5], [7, 5]], decor: { sofa: [1, 5] } },
   { c: 0, r: 1, desks: ROW3, spots: lie('puff', [1, 3, 5], 5), solid: [[7, 1]], decor: { arcade: [7, 4] } },
   { c: 1, r: 1, desks: ROW3, spots: lie('bowl', [5, 6], 5), solid: [[7, 1], [0, 5], [1, 5], [2, 5]], decor: { coffeepro: [3, 5], water: [7, 5] } },
@@ -22,6 +22,8 @@ const ZONES = [
   { c: 3, r: 0, desks: ROW4, spots: [], solid: [[1, 5], [2, 5], [3, 5], [6, 5]], decor: {} },
   { c: 3, r: 1, desks: [...ROW3, [1, 4], [3, 4], [5, 4]], spots: [{ kind: 'tree', at: [7, 2], from: [7, 3], dir: 'down' }, { kind: 'puff', at: [7, 5], from: [7, 4], dir: 'down' }], solid: [], decor: {} },
 ];
+// muebles comprados antes de abrir su zona: esperan en el garaje
+const GARAGE_SPARE = { sofa: [2, 6], arcade: [6, 5], water: [2, 1], trophy: [4, 1], coffeepro: [0, 1], aquarium: [7, 1] };
 const zoneOpen = i => i >= 0 && i <= S.office;
 // rectángulo de una zona en píxeles del mundo (las de arriba incluyen su trozo de pared)
 function zoneRect(i) {
@@ -51,11 +53,14 @@ function buildMap() {
     }
     for (const id in z.decor) world.decorAt[id] = { tx: X + z.decor[id][0], ty: Y + z.decor[id][1] };
   });
+  for (const id in GARAGE_SPARE) if (!world.decorAt[id]) world.decorAt[id] = { tx: 1 + GARAGE_SPARE[id][0], ty: 2 + GARAGE_SPARE[id][1] };
+  // sin la sala de trabajo, el archivador está en un rincón del garaje
+  world.shredder = S.office ? { x: (1 + ZW + 7) * TILE + 8, y: 7 * TILE + 14 } : { x: 8 * TILE + 8, y: 8 * TILE + 14 };
+  if (!S.office) map[8][8] = FURN;
   Object.assign(world, { map, w, h, desks, spots });
   world.door = { tx: 1, ty: 5 };          // la entrada está en la pared izquierda
   world.printer.tx = 6;
   world.coffee.tx = 8;
-  world.shredder = { x: (1 + ZW + 7) * TILE + 8, y: 7 * TILE + 14 };
   world.decor = [];
   // encuadre: solo lo que ya está abierto. Al ampliar, la pantalla se abre para que quepa lo nuevo
   let c = 0, r = 0;
@@ -68,13 +73,8 @@ function buildMap() {
 function drawZoneFloor(g, i, L, rug, fill) {
   const z = ZONES[i], X = (1 + z.c * ZW) * TILE, Y = (2 + z.r * ZH) * TILE, W = ZW * TILE;
   const ay = Y + 3.6 * TILE, ah = 3.2 * TILE;   // la mitad de abajo, donde no hay mesas
-  if (i === 0) {   // garaje: cojín con un ovillo
-    const cx = X + 104, cy = Y + 56;
-    g.strokeStyle = OUTLINE; g.lineWidth = 0.7;
-    blob(g, cx, cy + 1.6, 9, 4.6, 'rgba(20,10,40,.2)', null);
-    blob(g, cx, cy, 9, 5, '#f5ead8'); blob(g, cx, cy - 0.4, 6.2, 3, shade(L.rug[1], 0.45), null);
-    blob(g, cx + 2.4, cy - 1.6, 2.5, 2.4, L.accent);
-  } else if (i === 1) rug(L.rug[1], X + 8, ay + 2, W - 40, ah - 8, 7);
+  if (i === 0) rug(L.rug[1], X + 74, Y + 40, 52, 30, 7);   // garaje: el rincón de descansar
+  else if (i === 1) rug(L.rug[1], X + 8, ay + 2, W - 40, ah - 8, 7);
   else if (i === 2) rug(L.rug[1], X + 6, ay + 4, W - 34, ah - 10, 9);
   else if (i === 3 || i === 4) {   // cocina y comedor: baldosas claras
     const c = i === 3 ? ['#fbf6ec', '#f3c9a8'] : ['#fdf3f3', '#f2a9a4'];
@@ -224,7 +224,6 @@ function zonePic(i) {
 // ---------- Cansancio ----------
 const freeSpots = () => world.spots.filter(s => !s.by || !world.npcs.includes(s.by));
 function updateTired(n, dt) {
-  if (!tiredOn()) return;
   if (n.state === 'rest') {
     n.energy = Math.min(1, n.energy + dt / n.restFor);
     if (n.energy >= 1) backToDesk(n);
@@ -265,9 +264,9 @@ function backToDesk(n) {
 // ---------- Máquinas que se pasean ----------
 // Cada una va de mesa en mesa. treat: lo que recibe el gato · secs: lo que tarda en cada uno
 const ROAMERS = [
-  { id: 'a_cart', treat: 'cafe', secs: 0.9, speed: () => 44 * Math.pow(1.07, upgLvl('m_cart2')), home: [10, 5] },
-  { id: 'a_waiter', treat: 'pez', secs: 0.7, speed: () => 54 * Math.pow(1.12, upgLvl('m_waiter2')), home: [13, 12] },
-  { id: 'a_massage', treat: 'amor', secs: 2.4, speed: () => 46, home: [29, 5] },
+  { id: 'a_cart', treat: 'cafe', secs: 0.9, speed: () => 44 * Math.pow(1.07, upgLvl('m_cart2')), home: [6, 6] },
+  { id: 'a_waiter', treat: 'pez', secs: 0.7, speed: () => 54 * Math.pow(1.12, upgLvl('m_waiter2')), home: [7, 6] },
+  { id: 'a_massage', treat: 'amor', secs: 2.4, speed: () => 46, home: [5, 5] },
 ];
 function updateRoamers(dt) {
   world.bots = world.bots || {};
@@ -324,7 +323,6 @@ function zoneItems(items) {
         blob(g, X + 72, Y + 92, 11, 2.6, 'rgba(20,10,50,.2)', null); box(70.6, 84, 2.8, 9, 1, '#96622f'); blob(g, X + 72, Y + 83, 11, 4.6, '#c98f58'); blob(g, X + 72, Y + 82.2, 9.4, 3.4, '#e0ab74', null);
         box(67, 76.5, 9, 5.6, 1, '#332c4d'); box(67.9, 77.3, 7.2, 4, 0.5, '#8fd6a4', false); blob(g, X + 79, Y + 82, 1.5, 1.3, '#fff');
       });
-      put(Y + 94, () => drawShredder(g, X + 112, Y + 80, t));
     } else if (i === 3) put(Y + 94, () => {   // encimera: nevera, fogón y fregadero
       box(0, 92, 48, 3.4, 1.6, 'rgba(20,10,50,.2)', false);
       box(1, 66, 14, 28, 2, '#dff1f7'); box(1, 76, 14, 0.8, 0, OUTLINE, false); box(12, 70, 1.2, 4, 0.6, '#8fa3b8', false); box(12, 79, 1.2, 6, 0.6, '#8fa3b8', false); blob(g, X + 6, Y + 71, 1.6, 1.4, '#ff8fb8', null);
@@ -345,6 +343,7 @@ function zoneItems(items) {
       put(Y + 94, () => { box(97, 88, 14, 5, 1.5, '#4a4466'); const k = 0.5 + Math.sin(t * 3) * 0.5; g.globalAlpha = 0.25 + k * 0.4; blob(g, X + 104, Y + 88, 7, 2.4, '#5ff0ff', null); g.globalAlpha = 1; box(108, 68, 4, 22, 1.5, '#7f6bc4'); g.beginPath(); g.moveTo(X + 112, Y + 80); g.lineTo(X + 109, Y + 74); g.lineTo(X + 111, Y + 74); g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); });
     }
   });
+  put(world.shredder.y, () => drawShredder(g, world.shredder.x - 8, world.shredder.y - 14, t));
   // máquinas
   for (const R of ROAMERS) {
     const b = world.bots && world.bots[R.id];
@@ -362,7 +361,8 @@ function drawFloorPlant(g, px, py, t) {
 }
 
 function drawSpot(g, s, t) {
-  const x = s.x, y = s.y;
+  const x = s.x, y = s.y, hot = hasUpg('a_beds') && (s.kind === 'puff' || s.kind === 'bed');
+  if (hot) { const k = 0.35 + Math.sin(t * 2 + s.tx) * 0.12, gl = g.createRadialGradient(x, y - 1, 2, x, y - 1, 14); gl.addColorStop(0, `rgba(255,150,60,${k})`); gl.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = gl; g.fillRect(x - 14, y - 15, 28, 28); }
   if (s.kind === 'puff') {
     const c = ['#ff8fb8', '#ffc53d', '#6cc5f0', '#7fd08f'][(s.tx / 2 | 0) % 4];
     blob(g, x, y + 2.4, 8, 2.6, 'rgba(20,10,40,.22)', null); blob(g, x, y - 1.4, 7.8, 5, c); blob(g, x, y - 3.4, 5.6, 2.6, shade(c, 0.3), null);
@@ -370,9 +370,9 @@ function drawSpot(g, s, t) {
     blob(g, x, y + 1.6, 6, 1.8, 'rgba(20,10,40,.22)', null);
     g.beginPath(); g.moveTo(x - 5.4, y - 3); g.lineTo(x + 5.4, y - 3); g.lineTo(x + 4.2, y + 1.6); g.lineTo(x - 4.2, y + 1.6); g.closePath(); g.fillStyle = '#5fb7e8'; g.fill(); g.stroke();
     blob(g, x, y - 3.2, 5.4, 1.9, '#b87333'); for (const k of [-2.4, 0, 2.4]) blob(g, x + k, y - 3.8, 1.2, 0.8, '#e0a060', null);
+    if (hasUpg('a_sushi')) for (const k of [-2.6, 0.4, 3]) { g.lineWidth = 0.5; rrect(g, x + k - 1.4, y - 6, 2.8, 2.2, 0.7); g.fillStyle = '#fffaf0'; g.fill(); g.stroke(); rrect(g, x + k - 1.5, y - 6.8, 3, 1.3, 0.6); g.fillStyle = k > 1 ? '#ffc53d' : '#ff7a5c'; g.fill(); }
   } else if (s.kind === 'bed') {
-    const hot = hasUpg('a_beds'), wool = hasUpg('m_beds2');
-    if (hot) { const k = 0.35 + Math.sin(t * 2 + s.tx) * 0.12, gl = g.createRadialGradient(x, y - 1, 2, x, y - 1, 14); gl.addColorStop(0, `rgba(255,150,60,${k})`); gl.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = gl; g.fillRect(x - 14, y - 15, 28, 28); }
+    const wool = hasUpg('m_beds2');
     blob(g, x, y + 2.6, 8.6, 2.6, 'rgba(10,5,30,.35)', null);
     rrect(g, x - 8, y - 7, 16, 10, 4.5); g.fillStyle = wool ? '#ff8fb8' : hot ? '#f08a4b' : '#8b7fd0'; g.fill(); g.stroke();
     blob(g, x, y - 2.4, 6, 3, '#fff4e2', null);
@@ -481,7 +481,7 @@ function drawSleeper(g, x, y, n, t) {
 }
 // barra de energía: solo mientras está cansado o descansando
 function drawEnergy(g, n) {
-  if (!tiredOn() || !(n.state === 'rest' || n.doze || (n.state === 'sit' && n.energy < 0.18 && !n.help))) return;
+  if (!(n.state === 'rest' || n.doze || (n.state === 'sit' && n.energy < 0.18 && !n.help))) return;
   const w = 13, x = n.x - w / 2, y = n.y - (n.state === 'rest' && n.spot && !/bowl|table/.test(n.spot.kind) ? n.spot.kind === 'tree' ? 30 : 17 : 28);
   rrect(g, x - 0.8, y - 0.8, w + 1.6, 3.6, 1.8); g.fillStyle = OUTLINE; g.fill();
   if (n.energy > 0.06) { rrect(g, x, y, Math.max(2, w * n.energy), 2, 1); g.fillStyle = n.energy < 0.3 ? '#ff6b6b' : n.energy < 0.7 ? '#ffc53d' : '#4ade80'; g.fill(); }

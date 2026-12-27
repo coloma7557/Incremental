@@ -1,5 +1,5 @@
 /* ============================================================
-   PROGRESIÓN: desbloqueos, impacto de cada compra, racha de
+   PROGRESIÓN: impacto de cada compra, racha de
    tareas y efectos de tu mesa
    ============================================================ */
 'use strict';
@@ -55,80 +55,6 @@ buyDecor = withGain(buyDecor);
 let previewAt = 0;
 const previewDue = () => Date.now() - previewAt > 330;
 let previewTick = true;
-
-// ---------- Desbloqueos progresivos de la interfaz ----------
-const UNLOCKS = [
-  { id: 'staff',        sel: '[data-tab=staff]',        icon: '👥', name: 'Personal',
-    cond: () => S.stats.runEarned >= 15 || totalWorkers() > 0,
-    goal: () => `Factura 15 € (${money(Math.min(15, S.stats.runEarned))})`, prog: () => S.stats.runEarned / 15,
-    also: '#team-btn',
-    text: 'Ya puedes contratar gatos. Mejóralos a todos en el árbol 😺 (tecla J).' },
-  { id: 'skills',       sel: '#skills-btn',             icon: '🐾', name: 'Habilidades',
-    cond: () => S.level >= 2 || skillCountOf(S) > 0,
-    goal: () => 'Sube al nivel 2', prog: () => S.level >= 2 ? 1 : S.xp / xpNeeded(1),
-    text: 'Cada nivel te da puntos para mejorar a tu gato (tecla H).' },
-  { id: 'office',       sel: '[data-tab=office]',       icon: '🏢', name: 'Ampliar',
-    cond: () => S.office > 0 || S.stats.runEarned >= 250 || S.story.chapter >= 3,
-    goal: () => `Factura 250 € (${money(Math.min(250, S.stats.runEarned))})`, prog: () => S.stats.runEarned / 250,
-    also: '[data-tab=decor]',
-    text: 'Amplía la oficina: pulsa 🧱 cuando tengas el dinero.' },
-  { id: 'achievements', sel: '[data-tab=achievements]', icon: '🏆', name: 'Logros',
-    cond: () => achCount() >= 3, goal: () => `Consigue 3 logros (${Math.min(3, achCount())}/3)`, prog: () => achCount() / 3,
-    text: 'Cada logro da producción extra para siempre.' },
-  { id: 'stats',        sel: '[data-tab=stats]',        icon: '📊', name: 'Datos',
-    cond: () => hiredTotal() >= 5,
-    goal: () => `Contrata 5 gatos (${Math.min(5, hiredTotal())}/5)`, prog: () => hiredTotal() / 5,
-    text: 'Todas las cifras de tu empresa.' },
-];
-const isUnlocked = id => !!(S.unlocked && S.unlocked[id]);
-
-let unlockCooldown = 0;
-function checkUnlocks(silent = false) {
-  S.unlocked = S.unlocked || {};
-  let changed = false;
-  for (const u of UNLOCKS) {
-    if (isUnlocked(u.id) || !u.cond()) continue;
-    // de uno en uno, para que cada desbloqueo se luzca
-    if (!silent && Date.now() < unlockCooldown) break;
-    S.unlocked[u.id] = true;
-    changed = true;
-    if (silent) continue;
-    unlockCooldown = Date.now() + 3500;
-    sfx('level');
-    banner(`🔓 ¡${u.name.toUpperCase()}!`, 'office', u.text);
-    const node = $(u.sel);
-    for (const n of [node, u.also && $(u.also)]) if (n) { n.classList.add('just-unlocked'); setTimeout(() => n.classList.remove('just-unlocked'), 8000); }
-    if (u.id === 'staff' && activeTab !== 'staff') setTimeout(() => $('[data-tab=staff]').click(), 600);
-    break;
-  }
-  if (changed || silent) applyUnlocks();
-}
-
-function applyUnlocks() {
-  for (const u of UNLOCKS) {
-    const node = $(u.sel);
-    if (node) toggle(node, 'lockhide', !isUnlocked(u.id));
-    if (u.also && $(u.also)) toggle($(u.also), 'lockhide', !isUnlocked(u.id));
-  }
-  // si la pestaña activa aún está bloqueada, enseñamos el panel de «aún no»
-  const tabBtn = $(`[data-tab=${activeTab}]`);
-  const lockedNow = tabBtn && tabBtn.classList.contains('lockhide');
-  toggle($('#tab-locked'), 'active', lockedNow);
-  if (lockedNow) document.querySelectorAll('.tab-panel').forEach(p => { if (p.id !== 'tab-locked') p.classList.remove('active'); });
-  else if (!document.querySelector('.tab-panel.active')) $('#tab-' + activeTab).classList.add('active');
-}
-
-// Barra «Próximo desbloqueo»
-function renderNextUnlock() {
-  const box = $('#unlock-next');
-  const u = UNLOCKS.find(x => !isUnlocked(x.id));
-  toggle(box, 'hidden', !u);
-  if (!u) return;
-  setHTML(box.querySelector('.un-text'), `🔓 <b>Próximo:</b> ${u.icon} ${u.name} · ${u.goal()}`);
-  box.querySelector('.un-bar i').style.width = Math.max(0, Math.min(100, u.prog() * 100)).toFixed(1) + '%';
-  const lockText = $('#tab-locked .tl-goal');
-  if (lockText) setHTML(lockText, `${u.icon} <b>${u.name}</b>: ${u.goal()}`);
-}
 
 // ---------- Racha ----------
 // Sube solo al resolver tareas (el acelerón no cuenta); multiplica lo que factura cada ciclo de tu mesa
