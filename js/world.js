@@ -765,7 +765,13 @@ function onCanvasClick(e) {
     const hitNpc = d && tx === d.x && (ty === d.dy || ty === d.cy);
     if (hitWall || hitNpc) { goTo(it.tx, it.ty, it.act); return; }
   }
-  if (ty >= 0 && ty < world.h && tx >= 0 && tx < world.w && world.map[ty][tx] === FLOOR) goTo(tx, ty, null);
+  // al suelo; si tocas un mueble, al hueco libre más cercano (con el dedo no se apunta tan fino)
+  const near = [];
+  for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++)
+    if (y >= 0 && y < world.h && x >= 0 && x < world.w && world.map[y][x] === FLOOR) near.push([Math.hypot((x + 0.5) * TILE - wx, (y + 0.5) * TILE - wy), x, y]);
+  near.sort((a, b) => a[0] - b[0]);
+  if (world.map[ty] && world.map[ty][tx] === FLOOR) goTo(tx, ty, null);
+  else near.some(([, x, y]) => goTo(x, y, null));
 }
 
 function onKey(e, down) {

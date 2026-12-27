@@ -1133,3 +1133,8 @@ body:has(#dialog:not(.hidden)) :is(.tracker, .prompt) { visibility: hidden; }
 .phone .skill-detail > :is(p, .ti-head) { display: none; }
 .tdrawer.phone { position: relative; }
 .phone .drawer-gain { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 8; pointer-events: none; }
+
+/* sin teclado no se habla de teclas */
+@media (pointer: coarse) { .kbd, .m-keys { display: none; } }
+/* con partida guardada el menú llega abajo: el desfile quedaría detrás de los botones */
+@media (max-width: 699px) { .menu:has(#m-summary:not(.hidden)) :is(.menu-parade, .menu-foot) { display: none; } }

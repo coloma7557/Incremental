@@ -154,6 +154,7 @@ function bindMenu() {
     setMuted(!S.muted);
     if (gameStarted) save();
   });
+  $('#m-full').classList.toggle('hidden', !document.documentElement.requestFullscreen);   // el iPhone no la tiene
   $('#m-full').addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => toast('No se pudo activar la pantalla completa', 'warn'));
