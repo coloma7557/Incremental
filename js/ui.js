@@ -228,18 +228,83 @@ function teamState(u) {
 const nodeState = s => s.tree ? teamState(s) : skillState(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
 
+// ---------- Árbol en pantallas pequeñas ----------
+// Un árbol entero no cabe en un móvil: se ve una rama cada vez, de arriba abajo,
+// y cada mejora explica qué hace y se compra desde su propia fila.
+const treePhone = () => innerWidth < 700 || innerHeight < 500;
+const treeBranch = {};   // rama abierta en cada árbol
+function setTreeBranch(b) {
+  treeBranch[treeTab] = b;
+  for (const n of $('#skill-tree').querySelectorAll('.trow')) toggle(n, 'hidden', !!n.dataset.branch && n.dataset.branch !== b);
+  for (const n of $('#tree-branches').children) toggle(n, 'active', n.dataset.branch === b);
+  $('.skills-layout').scrollTop = 0;
+}
+function buildTreeRows() {
+  const tree = $('#skill-tree'), bar = $('#tree-branches'), list = treeList();
+  const branches = [...new Set(list.filter(s => s.branch).map(s => s.branch))];
+  bar.innerHTML = '';
+  for (const b of branches) {
+    const c = el('button', '', BRANCH_META[b].t);
+    c.dataset.branch = b;
+    c.style.setProperty('--bc', BRANCH_META[b].c);
+    c.addEventListener('click', () => { setTreeBranch(b); sfx('soft'); });
+    bar.appendChild(c);
+  }
+  for (const s of [...list].sort((a, b) => a.y - b.y)) {
+    if (s.id === 'root' && sk('root')) continue;   // ya comprada: no quita sitio (pero no desaparece al pulsarla)
+    const n = el('div', 'trow', `<span class="tn-ring"><span class="tn-icon">${catIcon(s.id, s.icon)}</span><i class="tn-lock">🔒</i></span>
+      <div class="tr-info"><div class="tr-top"><b class="tr-name">${s.name}</b><small class="tr-lvl"></small></div><p class="tr-desc">${s.desc}</p><div class="tr-stat"></div></div>
+      <button class="tr-buy"></button>`);
+    n.dataset.branch = s.branch || '';
+    n.dataset.id = s.id;
+    n.style.setProperty('--bc', branchColor(s));
+    n.querySelector('.tr-buy').addEventListener('click', () => s.tree ? buyUpgrade(s.id) : learnSkill(s.id));
+    tree.appendChild(n);
+    skillNodes[s.id] = n;
+  }
+  // se abre por la rama de la mejor compra; después, por la última que miraste
+  const top = bestBuy(list), any = list.find(s => s.branch && nodeState(s) === 'affordable');
+  setTreeBranch(treeBranch[treeTab] || (top && top.branch) || (any && any.branch) || branches[0]);
+}
+// qué cambia el siguiente nivel: «antes → después»
+function rowStat(s, st) {
+  const cur = T => `${T[0]} `;
+  if (s.tree) {
+    const T = TEAM_STATS[s.type], up = s2 => { s2.upgrades[s.id] = upgLvl(s.id) + 1; };
+    if (T) return cur(T) + (st === 'maxed' ? `<b>${T[3](T[2]())}</b>` : `${T[3](T[2]())} → <b>${T[3](preview(up, T[2]))}</b>`);
+    const g = st !== 'maxed' && gainText(mps(), preview(up));
+    return g ? `<b>${g}</b>` : '';
+  }
+  const w = st !== 'maxed' && skillPreviewRows(s)[0];
+  return w ? `${w.icon} ${w.b} → <b>${w.a}</b>` : '';
+}
+function renderTreeRow(n, s, st, lvl, best) {
+  const cls = 'trow ' + st + (s.branch ? '' : ' core') + (lvl > 0 ? ' owned' : '') + (best ? ' best' : '');
+  const keep = ['hidden', 'burst'].filter(c => n.classList.contains(c)).map(c => ' ' + c).join('');
+  if (n.className !== cls + keep) n.className = cls + keep;
+  setText(n.querySelector('.tr-lvl'), s.max > 1 ? `Nv ${lvl}/${s.max}` : '');
+  const need = st !== 'locked' ? '' : s.tree ? UPGRADES.find(x => x.id === s.after).name
+    : s.req.filter(q => !sk(q)).map(q => SKILLS.find(x => x.id === q).name).join(' y ');
+  setHTML(n.querySelector('.tr-stat'), need ? `🔒 Primero: <b>${need}</b>` : rowStat(s, st));
+  const b = n.querySelector('.tr-buy');
+  setHTML(b, st === 'maxed' ? (s.max > 1 ? '⭐ Máx.' : '✅') : `${s.tree ? money(upgradeCost(s)) : s.cost + ' 🐾'}<small>${st === 'affordable' ? (best ? '👍 ' : '') + (s.tree && !lvl ? 'Comprar' : 'Mejorar') : st === 'locked' ? 'Bloqueada' : s.tree ? 'Sin dinero' : 'Sin puntos'}</small>`);
+  b.disabled = st !== 'affordable';
+}
+
 function buildSkillTree() {
+  const phone = treePhone();
+  toggle($('.tdrawer'), 'phone', phone);
   const tree = $('#skill-tree');
   const svg = $('#skill-lines');
-  tree.querySelectorAll('.tnode, .tb-head, .tb-seed').forEach(n => n.remove());
+  tree.querySelectorAll('.tnode, .trow, .tb-head, .tb-seed').forEach(n => n.remove());
   svg.innerHTML = '';
   skillNodes = {};
+  if (phone) { selectedSkill = null; buildTreeRows(); return; }
   const list = treeList();
   const branches = [...new Set(list.filter(s => s.branch).map(s => s.branch))];
-  // en móvil el árbol es más ancho que la pantalla y se desliza de lado
   const units = branches.map(() => 1), total = units.reduce((a, b) => a + b, 0);
-  const narrow = innerWidth < 700, edge = narrow ? 50 : 64;
-  const W = Math.max(total * (narrow ? isTeam() ? 128 : 190 : 122), tree.clientWidth || 760), H = Math.max(420, tree.clientHeight || 560);
+  const edge = 64;
+  const W = Math.max(total * 122, tree.clientWidth || 760), H = Math.max(420, tree.clientHeight || 560);
   svg.setAttribute('width', W);
   svg.setAttribute('height', H);
   const colAt = units.map((u, i) => (units.slice(0, i).reduce((a, b) => a + b, 0) + u / 2) * W / total);
@@ -314,13 +379,6 @@ function buildSkillTree() {
     skillNodes[s.id] = n;
   }
 }
-// en móvil el árbol no cabe entero: se abre por la raíz, que es por donde se empieza a comprar
-function treeToRoot() {
-  const box = $('.skills-layout'), wrap = $('.skill-tree-wrap');
-  if (innerWidth >= 700) return;
-  box.scrollTop = Math.max(0, wrap.offsetTop - box.offsetTop + wrap.offsetHeight - box.clientHeight);
-  wrap.scrollLeft = isTeam() ? 0 : (wrap.scrollWidth - wrap.clientWidth) / 2;
-}
 function setTreeTab(t) {
   if (t === treeTab) return;
   treeTab = t;
@@ -329,7 +387,6 @@ function setTreeTab(t) {
   skillSig = '';
   renderSkills();
   document.querySelectorAll('.tree-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tree === t));
-  treeToRoot();
 }
 window.addEventListener('resize', () => { if (skillsOpen()) { buildSkillTree(); skillSig = ''; renderSkills(); } });
 // al comprar en el árbol del equipo: el nodo estalla y se dice cuánto has ganado
@@ -435,6 +492,7 @@ function renderSkills() {
     if (!n) continue;
     const st = nodeState(s);
     const lvl = lvlOf(s.id);
+    if (n.classList.contains('trow')) { renderTreeRow(n, s, st, lvl, top === s); continue; }
     const cls = 'tnode ' + n.dataset.kind + ' ' + st + (lvl > 0 ? ' owned' : '') + (selectedSkill === s.id ? ' selected' : '') + (top === s ? ' best' : '');
     if (n.className.replace(' burst', '') !== cls) n.className = cls + (n.classList.contains('burst') ? ' burst' : '');
     setText(n.querySelector('.tn-lvl'), s.tree ? (lvl >= s.max ? (s.max > 1 ? '⭐ MÁX' : '✓') : money(upgradeCost(s))) : `${lvl}/${s.max}`);
@@ -447,6 +505,7 @@ function renderSkills() {
     const done = active && lvlOf(p.dataset.to) > 0;
     p.setAttribute('class', p.getAttribute('class').replace(/ (active|done)/g, '') + (done ? ' done' : active ? ' active' : ''));
   }
+  for (const c of $('#tree-branches').children) toggle(c, 'has', treePhone() && list.some(s => s.branch === c.dataset.branch && nodeState(s) === 'affordable'));
   // pie: ampliaciones y mejoras compradas
   const oi = S.office;
   const steps = [oi - 1, oi, oi + 1].filter(i => OFFICES[i]).map(i => `<span class="${i === oi ? 'on' : ''}">${OFFICES[i].emoji} ${OFFICES[i].name}</span>`);
@@ -621,7 +680,6 @@ function toggleSkills(force, tab) {
     buildSkillTree();   // ya visible: se ajusta a su tamaño
     skillSig = '';
     renderSkills();
-    treeToRoot();
   }
   hintSig = '';
   applyHints();
