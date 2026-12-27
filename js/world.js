@@ -1169,7 +1169,7 @@ function renderWorld() {
           g.font = `700 5.5px ${FONT_UI}`;
           const tw = g.measureText(nm).width + 6;
           g.fillStyle = 'rgba(15,23,42,.85)';
-          g.beginPath(); g.roundRect(n.x - tw / 2, n.y - 33 * sc, tw, 8, 3); g.fill();
+          rrect(g, n.x - tw / 2, n.y - 33 * sc, tw, 8, 3); g.fill();
           plainText(nm, n.x, n.y - 28.6 * sc, 5.5, '#ffffff');
         }
       }
@@ -1350,14 +1350,17 @@ function drawDeskGlow() {
 
 let lastFrame = 0;
 function frame(ts) {
+  requestAnimationFrame(frame);   // lo primero: si algo falla, el siguiente fotograma llega igual y el juego no se congela
   const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0);
   lastFrame = ts;
   if (!paused) updateWorld(dt);
-  if (!skillsOpen()) renderWorld(); // el árbol tapa la oficina: no hace falta dibujarla
+  if (!skillsOpen()) {   // el árbol tapa la oficina: no hace falta dibujarla
+    wctx.save();
+    try { renderWorld(); } finally { wctx.restore(); }
+  }
   updatePrompt();
   juiceFrame(dt);
   comboFrame(dt);
-  requestAnimationFrame(frame);
 }
 
 // pantallas táctiles: sin teclado, todo se hace tocando
@@ -1499,7 +1502,7 @@ function setZoom(z, a) {
   VIEW_W = a.W / z;
   VIEW_H = a.H / z;
   world.safe = { x: (a.l + freeW / 2) / z, y: (a.t + freeH / 2) / z, l: a.l / z, t: a.t / z, r: (a.l + freeW) / z, b: (a.t + freeH) / z };
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 2 : 3);   // en móvil, más resolución no se nota y cuesta el doble
   world.renderScale = z * dpr;
   const cw = Math.round(a.W * dpr), ch = Math.round(a.H * dpr);
   if (wcanvas.width !== cw) wcanvas.width = cw;

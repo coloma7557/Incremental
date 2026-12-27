@@ -697,7 +697,6 @@ body.shake .viewport { animation: shake .15s linear; }
   .chip-level { height: 38px; padding: 5px 8px; }
   .lv-bar { width: 54px; }
   .icon-btn { width: 38px; height: 38px; font-size: 18px; }
-  .center-fx { top: auto; bottom: 120px; }
   .tracker { left: 6px; bottom: 6px; width: calc(100vw - 80px); max-width: 306px; }
   .tracker.collapsed { width: auto; }
   .prompt { display: none; }
@@ -807,9 +806,8 @@ body.shake .viewport { animation: shake .15s linear; }
 .tdrawer .skill-tree { flex: 1; min-height: 0; width: 100%; margin: 0; }
 #skill-lines .tl { fill: none; stroke: var(--bc); stroke-opacity: .16; stroke-width: 5; stroke-linecap: round; transition: stroke-opacity .4s; }
 #skill-lines .tl.trunk { stroke-width: 10; }
-#skill-lines .tl.active { stroke-opacity: .5; stroke-dasharray: 3 10; animation: sapflow 1.2s linear infinite; }
+#skill-lines .tl.active { stroke-opacity: .5; stroke-dasharray: 3 10; }   /* sin animar: mover 20 trazos a la vez ahoga a los equipos modestos */
 #skill-lines .tl.done { stroke-opacity: 1; filter: drop-shadow(0 0 5px var(--bc)) drop-shadow(0 0 12px var(--bc)); }
-@keyframes sapflow { to { stroke-dashoffset: -26; } }
 
 /* cabecera de cada rama */
 .tb-head { position: absolute; top: 12px; transform: translateX(-50%); text-align: center; pointer-events: none; white-space: nowrap; }
@@ -836,9 +834,9 @@ body.shake .viewport { animation: shake .15s linear; }
 .tnode.locked .tn-lock { display: block; }
 .tnode.locked .tn-name, .tnode.locked .tn-desc { opacity: .6; }
 .tnode.available .tn-ring { border-color: color-mix(in srgb, var(--bc) 70%, #000); }
-.tnode.affordable .tn-ring { animation: tnpulse 1.4s ease-out infinite; }
+.tnode.affordable .tn-ring { box-shadow: 0 0 0 4px rgba(74, 222, 128, .35), 0 0 16px var(--bc); }
+.tnode.affordable.best .tn-ring { box-shadow: 0 0 0 6px rgba(74, 222, 128, .55), 0 0 22px var(--bc); }   /* sin latidos: repintar el árbol entero en cada fotograma ahoga a los equipos modestos */
 .tnode.affordable .tn-lvl { background: var(--green-d); border-color: #4ade80; }
-@keyframes tnpulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bc) 80%, transparent), 0 0 14px var(--bc); } 70%, 100% { box-shadow: 0 0 0 16px transparent, 0 0 14px var(--bc); } }
 .tnode.owned .tn-ring { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--bc) 85%, #fff), color-mix(in srgb, var(--bc) 55%, #120d2a) 80%); box-shadow: 0 0 18px var(--bc); }
 .tnode.maxed .tn-lvl { background: linear-gradient(180deg, #ffe27a, #ffb020); color: #3a2400; border-color: #fff3b0; }
 .tnode.burst .tn-ring { animation: tnburst .9s var(--bounce); }
@@ -1148,9 +1146,45 @@ body:has(#dialog:not(.hidden)) :is(.tracker, .prompt) { visibility: hidden; }
   .money-ps { font-size: 13px; }
   .chip-level { height: 40px; padding: 5px 9px; }
   .icon-btn { width: 40px; height: 40px; font-size: 19px; }
-  .center-fx { top: 62px; }
+  .center-fx { top: 58px; }
   .tracker { bottom: 6px; left: 8px; }
   .tracker.collapsed { width: auto; }
   .side-toggle { width: 38px; }
   .prompt:is(.tip, .grow, .jam) { bottom: 10px; }
 }
+
+/* sin el destello azul del navegador al tocar */
+* { -webkit-tap-highlight-color: transparent; }
+body { -webkit-touch-callout: none; }
+#world { outline: none; }
+/* racha y fiebre en móvil: pequeñas y junto al objetivo, nunca encima de la oficina */
+@media (max-width: 699px) {
+  .hud-top .center-fx { position: static; transform: none; grid-column: 2; grid-row: 3; justify-self: end; align-items: flex-end; gap: 4px; }
+  .fv-bar, .fever.on .fv-bar { width: 96px; }
+  .fever { align-items: flex-end; }
+}
+@media (max-width: 699px), (max-height: 500px) {
+  .combo { padding: 2px 9px 4px; gap: 0 6px; border-radius: 10px; }
+  .cb-label { font-size: 10px; letter-spacing: 1px; }
+  .cb-mult { font-size: 15px; }
+  .cb-bar { width: 100%; margin-top: 1px; }
+  .fv-label, .fever.on .fv-label { font-size: 10px; }
+}
+/* el desenfoque de fondo es lo más caro de pintar en un móvil: fondo casi opaco y ya está */
+@media (pointer: coarse), (max-width: 699px) {
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .drawer-backdrop { background: rgba(6, 8, 24, .94); }
+}
+/* con letra de menos de 16 px, el iPhone amplía toda la página al escribir y se queda descolocada */
+@media (pointer: coarse) { input, textarea { font-size: 16px !important; } }
+@media (pointer: coarse), (max-width: 699px) {   /* sin desenfoque, los paneles se leen mejor casi opacos */
+  .side { background: rgba(15, 23, 42, .96); }
+  .menu.ingame { background: rgba(6, 8, 24, .92); }
+  .dialog { background: rgba(15, 23, 42, .96); }
+}
+@media (max-height: 500px) and (min-width: 700px) {   /* tumbado: a la derecha, lejos de tu mesa, la impresora y el café */
+  .hud-top .center-fx { left: auto !important; right: 56px; top: 54px; transform: none; align-items: flex-end; gap: 3px; }
+  .fever { align-items: flex-end; }
+  .fv-bar, .fever.on .fv-bar { width: 110px; }
+}
+@media (max-height: 500px) and (min-width: 700px) { body:has(.side:not(.closed)) .center-fx { visibility: hidden; } }   /* con el panel abierto taparía sus pestañas */
