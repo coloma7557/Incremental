@@ -1446,6 +1446,7 @@ function updatePrompt() {
   world.promptAct = act;
   setHTML(pr, txt);
   toggle(pr, 'alert', alert);
+  toggle(pr, 'jam', alert && todo.jam && txt.startsWith('🖨️'));   // en móvil la impresora puede quedar tapada: se va tocando el aviso
   toggle(pr, 'tip', !!tip);
   toggle(pr, 'grow', !tip && !!zone && txt.startsWith('🧱'));
 }

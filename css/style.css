@@ -698,7 +698,7 @@ body.shake .viewport { animation: shake .15s linear; }
   .lv-bar { width: 54px; }
   .icon-btn { width: 38px; height: 38px; font-size: 18px; }
   .center-fx { top: auto; bottom: 120px; }
-  .tracker { left: 6px; bottom: 6px; width: calc(100vw - 64px); max-width: 320px; }
+  .tracker { left: 6px; bottom: 6px; width: calc(100vw - 80px); max-width: 306px; }
   .tracker.collapsed { width: auto; }
   .prompt { display: none; }
   .side { top: auto; left: 6px; right: 6px; bottom: 6px; width: auto; height: 52vh; padding-top: 8px; }
@@ -1081,12 +1081,12 @@ body:has(#dialog:not(.hidden)) :is(.tracker, .prompt) { visibility: hidden; }
 .prompt.grow { background: linear-gradient(#3fd97c, #22ad58); color: #fff; border-color: #b8ffd3; font-weight: 800; cursor: pointer; animation: growpulse 1.6s ease-in-out infinite; }
 /* en pantallas estrechas la barra no cabe siempre: solo sale para estos dos avisos */
 @media (max-width: 900px) {
-  .prompt:is(.tip, .grow) { display: block; left: 50%; right: auto; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; border-radius: 18px; z-index: 13; }
-  body:has(.tracker:not(.collapsed)) .prompt:is(.tip, .grow) { bottom: 176px; }   /* por encima de la misión */
-  body:has(.side:not(.closed)) .prompt:is(.tip, .grow) { left: calc(50% - 176px); max-width: calc(100vw - 400px); }
+  .prompt:is(.tip, .grow, .jam) { display: block; left: 50%; right: auto; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; border-radius: 18px; z-index: 13; }
+  body:has(.tracker:not(.collapsed)) .prompt:is(.tip, .grow, .jam) { bottom: 176px; }   /* por encima de la misión */
+  body:has(.side:not(.closed)) .prompt:is(.tip, .grow, .jam) { left: calc(50% - 176px); max-width: calc(100vw - 400px); }
 }
 @media (max-width: 699px) {
-  body:has(.side:not(.closed)) .prompt:is(.tip, .grow) { left: 50%; bottom: calc(52vh + 58px); max-width: calc(100vw - 24px); }
+  body:has(.side:not(.closed)) .prompt:is(.tip, .grow, .jam) { left: 50%; bottom: calc(52vh + 58px); max-width: calc(100vw - 24px); }
 }
 @keyframes growpulse { 50% { filter: brightness(1.15); box-shadow: 0 0 0 5px rgba(63, 217, 124, .28); } }
 @media (prefers-reduced-motion: reduce) { .prompt.grow { animation: none; } }
@@ -1138,3 +1138,19 @@ body:has(#dialog:not(.hidden)) :is(.tracker, .prompt) { visibility: hidden; }
 @media (pointer: coarse) { .kbd, .m-keys { display: none; } }
 /* con partida guardada el menú llega abajo: el desfile quedaría detrás de los botones */
 @media (max-width: 699px) { .menu:has(#m-summary:not(.hidden)) :is(.menu-parade, .menu-foot) { display: none; } }
+/* móvil tumbado: marcador en una línea para que no tape la oficina */
+@media (max-height: 500px) and (min-width: 700px) {
+  .hud-top { top: 6px; left: 8px; right: 8px; gap: 8px; }
+  .chip-company { min-width: 0; max-width: 200px; padding: 5px 10px; }
+  .cc-icon, .cc-name, .cc-place, .split { display: none; }
+  .cc-goal { margin-top: 0; }
+  .money .stat-value { font-size: 26px; }
+  .money-ps { font-size: 13px; }
+  .chip-level { height: 40px; padding: 5px 9px; }
+  .icon-btn { width: 40px; height: 40px; font-size: 19px; }
+  .center-fx { top: 62px; }
+  .tracker { bottom: 6px; left: 8px; }
+  .tracker.collapsed { width: auto; }
+  .side-toggle { width: 38px; }
+  .prompt:is(.tip, .grow, .jam) { bottom: 10px; }
+}

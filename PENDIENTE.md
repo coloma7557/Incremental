@@ -8,10 +8,9 @@ Notas del 27-12-2026, para seguir en la próxima sesión.
 
 ## Por comprobar
 
-- **Partida completa con los precios finales.** Después de las últimas partidas de prueba se bajó el Jardín de 4e15 a 2,5e15. Ese cambio solo se ha pasado por el simulador (jugador normal: unos 50 min, espera más larga de 3:26).
 - **Flecha del tutorial**: se subió un poco para que no tape el bocadillo de hambre. Falta verla en pantalla.
 - **Comportamiento de los gatos**: repetir la prueba con todo disponible desde el principio (cansancio, hambre, atascos y máquinas).
-- **Móvil de verdad**: solo se ha probado simulando el tamaño de pantalla.
+- **Móvil de verdad**: hay partidas completas jugadas solo con toques simulados (de 320 a 844 px de ancho), pero falta un teléfono real: fluidez, sonido y teclado al escribir el nombre.
 - **Una persona real**: todas las partidas las han jugado bots. Mirar si el tutorial se entiende y si el ritmo gusta.
 
 ## A tener en cuenta
