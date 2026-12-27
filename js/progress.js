@@ -131,7 +131,7 @@ function renderNextUnlock() {
 }
 
 // ---------- Racha ----------
-// Sube al resolver tareas y con los acelerones; multiplica lo que factura cada ciclo de tu mesa
+// Sube solo al resolver tareas (el acelerón no cuenta); multiplica lo que factura cada ciclo de tu mesa
 const COMBO_MAX = 50;
 const combo = { n: 0, last: 0 };
 function comboHit(k = 1) {

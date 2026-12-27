@@ -56,7 +56,6 @@ function pushWork() {
   world.pushUntil = now + pushSecs() * 1000;
   world.pushReady = now + pushCooldown() * 1000;
   S.stats.pushes = (S.stats.pushes || 0) + 1;
-  comboHit(8);
   feverAdd(PUSH_FEVER);
   sfx('event');
   spawnSparks(world.player.x, world.player.y - 14, 12, true);

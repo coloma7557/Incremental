@@ -14,12 +14,12 @@ const FEVER_MULT = 3;         // el modo fiebre triplica toda la producción
 const DESK_SECS = 4;           // segundos que tarda un ciclo al empezar
 const DESK_UNITS = 4;          // cuánto vale cada ciclo
 const DESK_XP = 3;             // experiencia por ciclo
-const PUSH_MULT = 6, PUSH_SECS = 4, PUSH_COOLDOWN = 12;   // acelerón (una tecla o un toque) y su recarga
+const PUSH_MULT = 4, PUSH_SECS = 4, PUSH_COOLDOWN = 12;   // acelerón (una tecla o un toque) y su recarga
 const COFFEE_DESK = 1.5;       // con café tu mesa va un 50 % más rápido
 // ---------- Tareas pendientes: si se acumulan, frenan toda la oficina ----------
 const PAPER_MAX = 10, PAPER_FREE = 3, PAPER_SLOW = 0.05;   // a partir de 3 papeles, cada uno resta un 5 %
 const JAM_SLOW = 0.2;                                      // impresora atascada: -20 %
-const TASK_COMBO = 15, TASK_FEVER = 0.15, DESK_FEVER = 0.012, PUSH_FEVER = 0.1;   // racha y fiebre por tarea y por ciclo
+const TASK_COMBO = 15, TASK_FEVER = 0.15, DESK_FEVER = 0.012, PUSH_FEVER = 0.04;   // racha y fiebre por tarea y por ciclo
 
 // ---------- Estado ----------
 function defaultState() {
@@ -264,7 +264,7 @@ function deskPTps() { return clickPT() * DESK_UNITS / DESK_SECS * deskSpeed(); }
 function totalPTps() { return staffPTps() + deskPTps(); }
 
 const pushSecs = () => PUSH_SECS + sk('a6');
-const pushCooldown = () => PUSH_COOLDOWN - 1.5 * sk('a6');
+const pushCooldown = () => PUSH_COOLDOWN - sk('a6');
 const taskBonus = () => 1 + 0.3 * sk('d6');   // solo las tareas que resuelves tú
 
 // lo que se gana al resolver cada tarea

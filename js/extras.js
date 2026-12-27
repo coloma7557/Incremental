@@ -15,11 +15,11 @@ const DECOR = [
     desc: '+5% de experiencia. Juega cada 90 s y gana más.' },
   { id: 'water',     icon: '🚰', name: 'Fuente de agua',       minOffice: 3, cost: 5e6,   color: '#1fc8e3',
     desc: '+25% de experiencia.' },
-  { id: 'coffeepro', icon: '☕', name: 'Cafetera profesional', minOffice: 3, cost: 2e7,   color: '#ff8a1f',
+  { id: 'coffeepro', icon: '☕', name: 'Cafetera profesional', minOffice: 3, cost: 1.5e7,   color: '#ff8a1f',
     desc: 'Tu café dura el doble y se recarga antes.' },
   { id: 'aquarium',  icon: '🐠', name: 'Acuario',              minOffice: 4, cost: 4e8,   color: '#22b8d8',
     desc: 'Todo el dinero que ganas, un 25% más.' },
-  { id: 'trophy',    icon: '🏆', name: 'Vitrina de trofeos',   minOffice: 5, cost: 4e10,   color: '#ffb020',
+  { id: 'trophy',    icon: '🏆', name: 'Vitrina de trofeos',   minOffice: 5, cost: 3e10,   color: '#ffb020',
     desc: 'Cada logro da un 3% de producción en vez de un 2%.' },
 ];
 const hasDecor = id => !!(S.decor && S.decor[id]);
